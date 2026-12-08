@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chinatown Audio Walk (offline)</title>
-<meta name="description" content="A phone audio walking tour of Melbourne's Chinatown on Little Bourke Street. Tap a numbered pin on the drawn street map or a stop in the list to hear its story read aloud. Installs to the home screen, works offline with the phone's own voice, and can find the nearest stop by GPS.">
+<meta name="description" content="A phone audio walking tour of Melbourne's Chinatown on Little Bourke Street. Tap a numbered pin on the drawn street map or a stop in the list to hear its story read aloud. Installs to the home screen, works offline with the phone's own voice, shows where you are on the map, and has a pocket mode.">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#a3161a"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chinatown Walk">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#141215);--ink:light-dark(#1d1a1c,#f2ede6);--mute:light-dark(#5f5a5c,#b7afa6);--red:light-dark(#a3161a,#c62a24);--gold:light-dark(#c98b12,#e9b43a);--line:light-dark(#e6e0da,#312c2e);--card:light-dark(#faf7f4,#1d1a1d);--street:light-dark(#d9d2ca,#3a3436)}
@@ -54,27 +54,44 @@ button{cursor:pointer}
   </div>
   <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-.tools button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.tools button,.tools a.btn{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);text-decoration:none;font-size:15px}
+.tools a.ask{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tools a.ask.off{opacity:.45}
 .tools .note{margin:0}
 .tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:14px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:50;background:var(--gold);color:#1d1a1c;border:0;border-radius:999px;padding:12px 20px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.you circle.dot{fill:#1a73e8;stroke:#fff;stroke-width:3}
+.you circle.halo{fill:#1a73e8;opacity:.18}
+.you text{fill:#1a73e8;font:700 14px system-ui,sans-serif}
+.pocket{position:fixed;inset:0;z-index:100;background:#000;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pocket p{position:absolute;left:0;right:0;margin:0;text-align:center;color:#3a3a3a;font-size:14px;transition:top 1s}
+.chk{display:flex!important;grid-template-columns:none;flex-direction:row!important;align-items:center;gap:10px;min-height:44px;color:var(--ink)!important}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
 </style>
   <div class="tools">
-    <button id="locate">Find nearest stop</button>
+    <button id="locate">Where am I?</button>
+    <a class="btn ask" id="askLink" href="#" target="_blank" rel="noopener">Ask about this stop</a>
     <span class="note" id="offline">Checking offline support…</span>
   </div>
   <div class="tip" id="install"><strong>Install it:</strong> Android Chrome: ⋮ menu → <em>Add to Home screen</em>. iPhone Safari: Share → <em>Add to Home Screen</em>. Open it once with data, then it works without.</div>
+  <button class="upd" id="upd" hidden>Update available · tap to refresh</button>
+  <div class="pocket" id="pocket" hidden><p id="pocketMsg"></p></div>
 
 <style>
 .now{margin-top:18px}
 .now h2{margin:0;font:700 26px/1.15 "Outfit",system-ui,sans-serif}
 .now .zh{color:var(--mute);font-size:17px}
 .look{background:var(--card);border-left:4px solid var(--gold);padding:10px 14px;border-radius:8px;margin:12px 0;font-size:15px}
+.maplinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.maplinks a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.maplinks a:first-child{background:var(--red);border-color:var(--red);color:#fff}
 .tx p{margin:0 0 12px;transition:background .2s}
 .tx p.cur{background:light-dark(#fff3d6,#3a2f17);border-radius:6px;box-shadow:0 0 0 6px light-dark(#fff3d6,#3a2f17)}
 </style>
   <section class="now" aria-live="polite">
     <h2 id="nTitle"></h2><div class="zh" id="nZh"></div>
     <div class="look" id="nLook"></div>
+    <div class="maplinks" id="nMaps"></div>
     <div class="tx" id="nText"></div>
   </section>
 
@@ -135,12 +152,16 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 
 <script>
 const WALK = {
+  id: "melbourne",
+  // Map calibration for the "Where am I?" pin: drawn y of the street, and pixels per metre north / south of it.
+  // Stop coordinates: museum (Wikipedia) and Num Pon Soon (Univ. of Melbourne record) are sourced; the others are placed along the street line between them.
+  frame: { baseY: 210, pxPerMN: 1.4, pxPerMS: 0.9 },
   title: "Little Bourke Street",
   zh: "墨爾本唐人街",
   blurb: "Six stops, about 600 m on the flat, roughly 45 minutes with listening. Pilot walk for the China trip audio guide.",
   stops: [
     {
-      id: "gate", n: 1, x: 96, y: 210, lat: -37.8124, lon: 144.9653,
+      id: "gate", n: 1, x: 96, y: 210, lat: -37.81129, lon: 144.96530,
       name: "The Swanston Street gate", zh: "唐人街牌坊",
       look: "Stand under the red arch at the Swanston Street end of Little Bourke Street.",
       script: [
@@ -152,7 +173,7 @@ const WALK = {
       ]
     },
     {
-      id: "goldrush", n: 2, x: 190, y: 210, lat: -37.8122, lon: 144.9659,
+      id: "goldrush", n: 2, x: 190, y: 210, lat: -37.81123, lon: 144.96590,
       name: "A gold rush staging post", zh: "淘金時代",
       look: "Pause anywhere along the first block, and look at the old two-storey shopfronts between the towers.",
       script: [
@@ -164,7 +185,7 @@ const WALK = {
       ]
     },
     {
-      id: "numponsoon", n: 3, x: 262, y: 210, lat: -37.8120, lon: 144.9664,
+      id: "numponsoon", n: 3, x: 262, y: 210, lat: -37.81116, lon: 144.96661,
       name: "Num Pon Soon", zh: "南番順會館",
       look: "200 to 202 Little Bourke Street, on the corner of Heffernan Lane. Look up at the first-floor windows and lanterns.",
       script: [
@@ -176,7 +197,7 @@ const WALK = {
       ]
     },
     {
-      id: "gospelhall", n: 4, x: 300, y: 210, lat: -37.8120, lon: 144.9666,
+      id: "gospelhall", n: 4, x: 300, y: 210, lat: -37.81114, lon: 144.96680,
       name: "Gospel Hall, the Chinese Mission Church", zh: "福音堂",
       look: "196 Little Bourke Street. Look for the patterned brickwork and pointed window heads.",
       script: [
@@ -188,7 +209,7 @@ const WALK = {
       ]
     },
     {
-      id: "museum", n: 5, x: 470, y: 150, lat: -37.8108, lon: 144.9691,
+      id: "museum", n: 5, x: 470, y: 172, lat: -37.81080, lon: 144.96910,
       name: "The Chinese Museum and the dragons", zh: "澳華歷史博物館",
       look: "22 Cohen Place. The museum is in the old brick warehouse on the lane.",
       script: [
@@ -200,13 +221,14 @@ const WALK = {
       ]
     },
     {
-      id: "food", n: 6, x: 590, y: 210, lat: -37.8117, lon: 144.9695,
+      id: "food", n: 6, x: 590, y: 210, lat: -37.81088, lon: 144.96950,
       name: "Chinatown today, and what to eat", zh: "今日唐人街",
       look: "Anywhere near the eastern end of the street. Look at the menus in the windows.",
       script: [
         "For most of its history this was a Cantonese street. The miners, the merchants and the clan societies all came from the south.",
         "Listen now and you'll hear mostly Mandarin, and sometimes Shanghainese, as newer migrants and students arrived. The menus changed with them: hand-pulled noodles, Sichuan chilli, pan-fried pork buns and soup dumplings now sit beside Cantonese roast meats and yum cha.",
         "That makes this street a good rehearsal for your trip. Look out for xiaolongbao and shengjianbao, the soup dumplings and pan-fried buns Shanghai is famous for. Try both here, then compare them with the real thing.",
+        "If you want a suggestion for right now, tap Ask and tell me what you feel like eating.",
         "That's the end of the walk. Thanks for listening. This pilot is for testing the voice, the stop length and the map before you leave for China."
       ]
     }
@@ -247,13 +269,14 @@ function drawMap(){
     const horiz = y1 === y2;
     const minor = w < 8;
     return `<line class="st" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>` +
-      (horiz ? `<text class="sl" x="${n==="Little Bourke St"?342:380}" y="${y1-(n==="Little Bourke St"?16:11)}">${n}</text>`
+      (horiz ? `<text class="sl" x="${n==="Little Bourke St"?342:380}" y="${n==="Little Bourke St"?y1+40:y1-11}">${n}</text>`
              : minor ? `<text class="sl sm" x="${x1+8}" y="104">${n}</text>`
                      : `<text class="sl" x="${x1}" y="20" text-anchor="middle">${n}</text>`);
   }).join("");
-  const route = `<path class="route" d="M96 224 H470 V150 M470 224 H590"/>`;
+  const route = `<path class="route" d="M96 224 H470 V172 M470 224 H590"/>`;
   const pins = S.map((s,i) => `<g class="pin${i===cur?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="Stop ${s.n}: ${esc(s.name)}"><circle cx="${s.x}" cy="${s.y}" r="19"/><text x="${s.x}" y="${s.y}">${s.n}</text></g>`).join("");
   $("map").innerHTML = `${lab}${route}${pins}<text class="sl" x="664" y="322" text-anchor="end">N ↑</text>`;
+  hooks.map.forEach(f => f());
 }
 $("map").addEventListener("click", e => { const g = e.target.closest(".pin"); if (g) go(+g.dataset.i, true); });
 $("map").addEventListener("keydown", e => { const g = e.target.closest(".pin"); if (g && (e.key==="Enter"||e.key===" ")) { e.preventDefault(); go(+g.dataset.i, true); } });
@@ -268,21 +291,29 @@ function drawNow(){
   $("nTitle").textContent = `${s.n}. ${s.name}`;
   $("nZh").textContent = s.zh;
   $("nLook").textContent = s.look;
+  const q = encodeURIComponent(s.name);
+  $("nMaps").innerHTML =
+    `<a href="https://uri.amap.com/marker?position=${s.lon},${s.lat}&name=${q}&coordinate=wgs84&callnative=1" target="_blank" rel="noopener">Open in Amap</a>` +
+    `<a href="https://maps.apple.com/?ll=${s.lat},${s.lon}&q=${q}" target="_blank" rel="noopener">Apple Maps</a>` +
+    `<a href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a>`;
   $("nText").innerHTML = s.script.map((p,i) => `<p id="p${i}">${esc(p)}</p>`).join("");
   $("dTitle").textContent = `${s.n}. ${s.name}`;
   mark();
 }
+const hooks = { mark: [], map: [] };
 function mark(){
   document.querySelectorAll(".tx p").forEach((p,i) => p.classList.toggle("cur", playing && i===para));
   $("prog").style.width = (playing || paused ? Math.round(100*(para+ (playing?0.5:0))/S[cur].script.length) : 0) + "%";
   $("dState").textContent = (playing ? "Playing" : paused ? "Paused" : "Ready") + ` · Stop ${S[cur].n} of ${S.length}`;
   $("pIcon").innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
   $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+  hooks.mark.forEach(f => f());
 }
 function redraw(){ drawMap(); drawList(); drawNow(); }
 
 // ---------- speech ----------
 const deviceEngine = {
+  name: "device",
   ok: "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined",
   voices(){ return (window.speechSynthesis?.getVoices()||[]).filter(v => /^en/i.test(v.lang)); },
   speakFrom(stop, from, onPara, onDone){
@@ -308,6 +339,7 @@ let engine = deviceEngine;
 
 function play(){
   if (!engine) return;
+  if (paused && engine.resumable) { engine.resumable = false; engine.resume(); playing = true; paused = false; mark(); return; }
   playing = true; paused = false; mark();
   const stop = S[cur], here = cur;
   engine.speakFrom(stop, para, i => { if (cur===here){ para = i; mark(); scrollPara(); } }, () => {
@@ -327,7 +359,7 @@ function go(i, autoplay){
 $("play").addEventListener("click", () => playing ? pause() : play());
 $("prev").addEventListener("click", () => go(cur-1, playing));
 $("next").addEventListener("click", () => go(cur+1, playing));
-$("rate").addEventListener("change", e => { rate = +e.target.value; store.set("ag-rate", e.target.value); if (playing){ engine.stop(); play(); } });
+$("rate").addEventListener("change", e => { rate = +e.target.value; store.set("ag-rate", e.target.value); if (engine.setRate) engine.setRate(rate); else if (playing){ engine.stop(); play(); } });
 $("voice").addEventListener("change", e => { voiceName = e.target.value; store.set("ag-voice", voiceName); if (playing){ engine.stop(); play(); } });
 
 function fillDeviceVoices(){
@@ -341,6 +373,10 @@ const savedRate = store.get("ag-rate"); if (savedRate) { rate = +savedRate; $("r
 voiceName = store.get("ag-voice") || "";
 redraw();
 
+// ---------- Version B: phone voice, offline install, Where am I, pocket mode, Ask link ----------
+const GUIDE_VERSION = "2026-12-09.1052";
+const A_URL = "https://claude.ai/artifact/6oiCTT1RbkeqoaFcKfSGS1";
+
 function engineNote(){
   const n = deviceEngine.voices().length;
   $("engine").textContent = !deviceEngine.ok ? "This browser has no text-to-speech; read along instead." :
@@ -350,23 +386,87 @@ function engineNote(){
 if (!deviceEngine.ok) engine = null;
 fillDeviceVoices(); engineNote();
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { fillDeviceVoices(); engineNote(); };
+$("src").insertAdjacentHTML("afterend", `<p class="note">Guide version ${esc(GUIDE_VERSION)}</p>`);
 
-// offline install
+// ---------- offline install + update banner ----------
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").then(() => {
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js").then(reg => {
     $("offline").textContent = navigator.onLine ? "Saved for offline use on this phone." : "Running offline.";
+    const offer = w => {
+      if (!w || !navigator.serviceWorker.controller) return;
+      $("upd").hidden = false;
+      $("upd").onclick = () => { $("upd").textContent = "Updating…"; w.postMessage("skip"); };
+    };
+    if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w && w.addEventListener("statechange", () => { if (w.state === "installed") offer(w); });
+    });
+    if (navigator.onLine) reg.update().catch(() => {});
   }).catch(() => { $("offline").textContent = "Offline saving isn't available here; open it from the web address instead."; });
 } else { $("offline").textContent = "This browser can't save the guide for offline use."; }
 const isApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 if (isApp) $("install").hidden = true;
 
-// GPS nearest stop
+// ---------- Ask: opens Version A (Claude) at this stop ----------
+function askLink(){
+  const a = $("askLink"), on = navigator.onLine;
+  a.href = `${A_URL}#${WALK.id}-${S[cur].n}`;
+  a.textContent = on ? `Ask about stop ${S[cur].n}` : `Ask needs data`;
+  a.classList.toggle("off", !on);
+}
+$("askLink").addEventListener("click", e => { if (!navigator.onLine) e.preventDefault(); });
+addEventListener("online", askLink); addEventListener("offline", askLink);
+hooks.mark.push(askLink); askLink();
+
+// ---------- Where am I? One GPS fix, pinned on the drawn map ----------
+// The drawn map isn't to scale, so the pin is placed relative to the stops:
+// position along the walk (between neighbouring stops) sets x; distance north/south of the street sets y.
 function dist(a, b, c, d){
   const R = 6371000, r = x => x * Math.PI / 180;
   const dl = r(c - a), dn = r(d - b);
   const h = Math.sin(dl/2)**2 + Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+const F = WALK.frame || { baseY: 210, pxPerMN: 1.4, pxPerMS: 0.9 };
+const lat0 = S[0].lat, mLat = 111320, mLon = 111320 * Math.cos(lat0 * Math.PI / 180);
+const toM = (la, lo) => [(lo - S[0].lon) * mLon, (la - lat0) * mLat];
+const [ex, ey] = toM(S[S.length-1].lat, S[S.length-1].lon), eL = Math.hypot(ex, ey);
+const ux = ex / eL, uy = ey / eL;                           // unit vector along the street
+const uv = (la, lo) => { const [x, y] = toM(la, lo); return [x*ux + y*uy, -x*uy + y*ux]; }; // [along, left/north]
+const ctrl = S.map(s => [uv(s.lat, s.lon)[0], s.x]).sort((a, b) => a[0] - b[0]);
+function xFor(u){
+  if (u <= ctrl[0][0]) { const [a, b] = [ctrl[0], ctrl[1]]; return a[1] + (u - a[0]) * (b[1] - a[1]) / (b[0] - a[0] || 1); }
+  for (let k = 1; k < ctrl.length; k++) if (u <= ctrl[k][0]) {
+    const [a, b] = [ctrl[k-1], ctrl[k]]; return a[1] + (u - a[0]) * (b[1] - a[1]) / (b[0] - a[0] || 1);
+  }
+  const [a, b] = [ctrl[ctrl.length-2], ctrl[ctrl.length-1]]; return b[1] + (u - b[0]) * (b[1] - a[1]) / (b[0] - a[0] || 1);
+}
+const yFor = v => F.baseY - (v >= 0 ? v * F.pxPerMN : v * F.pxPerMS);
+let you = null;
+function drawYou(){
+  const old = document.getElementById("you"); if (old) old.remove();
+  if (!you) return false;
+  const [u, v] = uv(you.la, you.lo);
+  let x = xFor(u), y = yFor(v);
+  const off = x < 24 || x > 656 || y < 34 || y > 316;
+  const cx = Math.min(656, Math.max(24, x)), cy = Math.min(316, Math.max(34, y));
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.id = "you"; g.setAttribute("class", "you");
+  if (off) {
+    const ang = Math.atan2(y - cy, x - cx) * 180 / Math.PI;
+    g.innerHTML = `<g transform="translate(${cx} ${cy}) rotate(${ang})"><path d="M14 0 L-8 -10 L-4 0 L-8 10 Z" fill="#1a73e8"/></g>`;
+  } else {
+    const r = Math.min(60, Math.max(14, you.acc * 0.9));
+    g.innerHTML = `<circle class="halo" cx="${cx}" cy="${cy}" r="${r}"/><circle class="dot" cx="${cx}" cy="${cy}" r="9"/>` +
+      `<text x="${cx}" y="${cy - 16}" text-anchor="middle">You</text>`;
+  }
+  $("map").appendChild(g);
+  return off;
+}
+hooks.map.push(drawYou);
 $("locate").addEventListener("click", () => {
   if (!("geolocation" in navigator)) { $("gpsline").textContent = "Location isn't available."; return; }
   $("gpsline").textContent = "Finding you…";
@@ -374,13 +474,67 @@ $("locate").addEventListener("click", () => {
     const { latitude: la, longitude: lo, accuracy } = p.coords;
     let best = 0, bd = Infinity;
     S.forEach((s,i) => { const d = dist(la, lo, s.lat, s.lon); if (d < bd) { bd = d; best = i; } });
-    const far = bd > 2000;
-    $("gpsline").textContent = far ? `You're about ${(bd/1000).toFixed(1)} km from the walk.` :
-      `Nearest: stop ${S[best].n}, about ${Math.round(bd)} m (±${Math.round(accuracy)} m).`;
-    if (!far && best !== cur) go(best, false);
+    if (bd > 2000) { you = null; drawYou(); $("gpsline").textContent = `You're about ${(bd/1000).toFixed(1)} km from the walk.`; return; }
+    you = { la, lo, acc: accuracy };
+    const off = drawYou();
+    $("gpsline").textContent = (off ? "You're off this map; the blue arrow points your way. " : "You're the blue dot (approximate). ") +
+      `Nearest is stop ${S[best].n}, about ${Math.round(bd)} m away (±${Math.round(accuracy)} m).`;
+    $("map").scrollIntoView({ block: "start", behavior: "smooth" });
   }, err => {
     $("gpsline").textContent = err.code === 1 ? "Location permission was declined." : "Couldn't get your location.";
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 });
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+});
+
+// ---------- Pocket mode: keep awake while playing, black screen, double-tap to wake ----------
+const pk = document.createElement("label");
+pk.className = "chk";
+pk.innerHTML = '<input type="checkbox" id="pocketOn"> Pocket mode: black screen while playing (double-tap to wake)';
+$("voice").closest(".set").appendChild(pk);
+$("pocketOn").checked = store.get("ag-pocket") !== "0";
+$("pocketOn").addEventListener("change", e => { store.set("ag-pocket", e.target.checked ? "1" : "0"); if (!e.target.checked) wake(); });
+
+let lock = null, blackT = null, idleMs = 5000, wasPlaying = false;
+async function keepAwake(){
+  if (lock || !("wakeLock" in navigator)) return;
+  try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } catch(e) { lock = null; }
+}
+function letSleep(){ if (lock) { lock.release().catch(() => {}); lock = null; } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && playing) keepAwake(); });
+
+const pocketShown = () => !$("pocket").hidden;
+function pocketText(){
+  const s = S[cur];
+  $("pocketMsg").textContent = playing ? `Playing stop ${s.n}: ${s.name} · double-tap to wake`
+    : `Stop ${s.n} finished · double-tap to wake`;
+}
+function blackout(){
+  if (!$("pocketOn").checked || !playing) return;
+  pocketText(); $("pocket").hidden = false;
+}
+function armBlack(){ clearTimeout(blackT); if (playing && $("pocketOn").checked && !pocketShown()) blackT = setTimeout(blackout, idleMs); }
+function wake(){ $("pocket").hidden = true; clearTimeout(blackT); idleMs = 30000; armBlack(); }
+
+// move the dim line now and then so nothing sits in one place
+setInterval(() => { if (pocketShown()) $("pocketMsg").style.top = (20 + Math.random() * 60) + "%"; }, 60000);
+$("pocketMsg").style.top = "70%";
+
+let lastTap = 0;
+$("pocket").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const t = Date.now();
+  if (t - lastTap < 450) { lastTap = 0; wake(); } else lastTap = t;
+});
+["pointerdown", "scroll", "keydown"].forEach(ev => addEventListener(ev, () => { if (!pocketShown()) armBlack(); }, { passive: true }));
+
+hooks.mark.push(() => {
+  if (playing) {
+    keepAwake();
+    if (!wasPlaying) { idleMs = 5000; armBlack(); }
+  } else {
+    letSleep(); clearTimeout(blackT);
+  }
+  if (pocketShown()) pocketText();
+  wasPlaying = playing;
 });
 
 }
