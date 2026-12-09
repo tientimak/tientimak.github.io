@@ -1,0 +1,1 @@
+{"name": "GPS Test Walk", "short_name": "GPS Test", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#a3161a", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
