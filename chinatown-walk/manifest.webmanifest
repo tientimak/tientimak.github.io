@@ -1,1 +1,1 @@
-{"name": "Chinatown Audio Walk", "short_name": "Audio Walk", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#a3161a", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
+{"name": "China Trip Audio Walks", "short_name": "Audio Walks", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#a3161a", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}

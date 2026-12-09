@@ -1,6 +1,7 @@
-// Guide version 2026-12-09.1052
-const CACHE = 'audiowalk-2026-12-09.1052';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Guide version 2026-12-09.1617
+const PREFIX = 'audiowalk-';
+const CACHE = PREFIX + '2026-12-09.1617';
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./walks/index.json", "./walks/shanghai-bund.json", "./walks/shanghai-oldcity.json", "./walks/shanghai-frenchconcession.json", "./walks/melbourne.json"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => {
     if (!self.registration.active) return self.skipWaiting();   // first install: take over at once
@@ -8,10 +9,13 @@ self.addEventListener('install', e => {
   }));
 });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Only clear this guide's old caches: the site is shared with other pages.
+const mine = k => k === 'audiowalk-v1' || (k.startsWith(PREFIX) && /^\d/.test(k.slice(PREFIX.length)));
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && mine(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
-    const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;
-  }).catch(() => caches.match('./index.html'))));
+  e.respondWith(caches.match(e.request, { ignoreSearch: true, cacheName: CACHE }).then(hit => hit || fetch(e.request).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match('./index.html', { cacheName: CACHE }))));
 });

@@ -3,56 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chinatown Audio Walk (offline)</title>
-<meta name="description" content="A phone audio walking tour of Melbourne's Chinatown on Little Bourke Street. Tap a numbered pin on the drawn street map or a stop in the list to hear its story read aloud. Installs to the home screen, works offline with the phone's own voice, shows where you are on the map, and has a pocket mode.">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#a3161a"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chinatown Walk">
+<title>China Trip Audio Walks (offline)</title>
+<meta name="description" content="A family audio walking guide for a China trip, with walks in Shanghai and a Melbourne Chinatown pilot. Pick a city and a walk, then tap numbered pins on a to-scale street map to hear each stop read aloud, with crowd warnings, Chinese phrases and map links. This version installs to the home screen, works offline with the phone's own voice, shows where you are on the map, and has a pocket mode.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#a3161a"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Audio Walks">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141215);--ink:light-dark(#1d1a1c,#f2ede6);--mute:light-dark(#5f5a5c,#b7afa6);--red:light-dark(#a3161a,#c62a24);--gold:light-dark(#c98b12,#e9b43a);--line:light-dark(#e6e0da,#312c2e);--card:light-dark(#faf7f4,#1d1a1d);--street:light-dark(#d9d2ca,#3a3436)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141215);--ink:light-dark(#1d1a1c,#f2ede6);--mute:light-dark(#5f5a5c,#b7afa6);--red:light-dark(#a3161a,#c62a24);--gold:light-dark(#c98b12,#e9b43a);--line:light-dark(#e6e0da,#312c2e);--card:light-dark(#faf7f4,#1d1a1d);--street:light-dark(#d9d2ca,#3a3436);--water:light-dark(#cfe3f2,#1b2c3a);--park:light-dark(#d8ead0,#20321f);--warn:light-dark(#fff1e0,#3a2a17)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:170px}
+body.home{padding-bottom:40px}
 .zh{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
+[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="home">
 
 <style>
-.top{background:var(--red);color:#fff;padding:22px max(5vw,16px) 18px}
+.top{background:var(--red);color:#fff;padding:18px max(5vw,16px) 18px}
 .top .row{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .top h1{margin:0;font:700 clamp(28px,6vw,44px)/1.05 "Outfit",system-ui,sans-serif;text-wrap:balance}
 .top .zh{font-size:20px;opacity:.9}
 .top p{max-width:980px;margin:8px auto 0;opacity:.92;font-size:15px}
 .badge{display:inline-block;margin-top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 12px;font-size:13px}
+.back{max-width:980px;margin:0 auto 8px;display:block}
+.back a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;min-height:36px;align-items:center}
 </style>
 <header class="top">
-  <div class="row"><h1>Little Bourke Street</h1><span class="zh">墨爾本唐人街</span></div>
+  <div class="back" id="backRow" hidden><a href="#home">← All walks</a></div>
+  <div class="row"><h1 id="wTitle">China trip audio walks</h1><span class="zh" id="wZh">中國之旅</span></div>
   <p id="blurb"></p>
-  <p style="margin-top:0"><span class="badge">Version B · Phone voice · works offline</span></p>
+  <p style="margin-top:0"><span class="badge">Version B · Phone voice · works offline</span> <span class="badge" id="styleBadge" hidden></span></p>
 </header>
 
 <style>
 .wrap{max-width:980px;margin:0 auto;padding:18px max(5vw,16px)}
+h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
+.note{font-size:14px;color:var(--mute)}
+.today{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.today h2{margin:0 0 4px;font:700 24px/1.2 "Outfit",system-ui,sans-serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px}
+.card{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.card b{display:block;font:700 18px/1.25 "Outfit",system-ui,sans-serif}
+.card .zh{color:var(--mute);font-size:14px}
+.card .meta{font-size:13px;color:var(--mute);margin-top:6px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--gold);color:#1d1a1c;margin-top:6px}
+.city{border-top:1px solid var(--line);padding:14px 0}
+.city h4{margin:0;font:700 20px/1.2 "Outfit",system-ui,sans-serif}
+.city .when{font-size:14px;color:var(--mute)}
+.btn{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);text-decoration:none;font-size:15px}
+</style>
+<main class="wrap" id="homeView">
+  <section class="today" id="today"></section>
+  <h3>Near me</h3>
+  <p class="note" style="margin-top:0">One location check, then the closest walks. Nothing is tracked.</p>
+  <button class="btn" id="nearBtn">Find walks near me</button>
+  <div class="cards" id="near"></div>
+  <h3>All cities</h3>
+  <div id="cities"></div>
+</main>
+
+<style>
 .mapcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
-.mapcard svg{display:block;width:100%;height:auto}
+.mapcard svg{display:block;width:100%;height:auto;max-height:72vh}
 .pin{cursor:pointer}
 .pin circle{fill:var(--red);stroke:var(--bg);stroke-width:3}
 .pin.on circle{fill:var(--gold)}
-.pin text{fill:#fff;font:700 17px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.st{stroke:var(--street);stroke-linecap:round}
-.sl{fill:var(--mute);font:600 16px system-ui,sans-serif}.sl.sm{font-size:14px;font-weight:500}
-.route{stroke:var(--red);stroke-width:4;fill:none;stroke-dasharray:2 9;stroke-linecap:round;opacity:.7}
+.pin text{fill:#fff;font:700 15px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.st{stroke:var(--street);stroke-linecap:round;stroke-linejoin:round;fill:none}
+.sl{fill:var(--mute);font:600 13px system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.water{fill:var(--water)}.park{fill:var(--park)}
+.route{stroke:var(--red);stroke-width:3;fill:none;stroke-dasharray:2 8;stroke-linecap:round;opacity:.75}
 .maprow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:6px 8px 2px}
 </style>
-<main class="wrap">
+<main class="wrap" id="walkView" hidden>
   <div class="mapcard">
-    <svg id="map" viewBox="0 0 680 330" role="img" aria-label="Drawn map of Little Bourke Street with six numbered stops"></svg>
-    <div class="maprow"><span>Drawn map, not to scale. Tap a pin to play.</span><span id="gpsline"></span></div>
+    <svg id="map" viewBox="0 0 390 300" role="img" aria-label="Walk map"></svg>
+    <div class="maprow"><span id="mapnote">Map drawn to scale. Tap a pin to play.</span><span id="gpsline"></span></div>
   </div>
   <style>
+[hidden]{display:none!important}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .tools button,.tools a.btn{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);text-decoration:none;font-size:15px}
 .tools a.ask{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -77,11 +110,18 @@ button{cursor:pointer}
   <button class="upd" id="upd" hidden>Update available · tap to refresh</button>
   <div class="pocket" id="pocket" hidden><p id="pocketMsg"></p></div>
 
+
 <style>
 .now{margin-top:18px}
 .now h2{margin:0;font:700 26px/1.15 "Outfit",system-ui,sans-serif}
 .now .zh{color:var(--mute);font-size:17px}
 .look{background:var(--card);border-left:4px solid var(--gold);padding:10px 14px;border-radius:8px;margin:12px 0;font-size:15px}
+.heads{background:var(--warn);border-left:4px solid #d9822b;padding:10px 14px;border-radius:8px;margin:12px 0;font-size:15px}
+.heads b{display:block}
+.say{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
+.say .c{font:500 30px/1.1 "Noto Sans TC","PingFang TC",sans-serif}
+.say .p{font-weight:600}.say .m{font-size:14px;color:var(--mute)}
+.say button{margin-left:auto;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
 .maplinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .maplinks a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .maplinks a:first-child{background:var(--red);border-color:var(--red);color:#fff}
@@ -91,6 +131,8 @@ button{cursor:pointer}
   <section class="now" aria-live="polite">
     <h2 id="nTitle"></h2><div class="zh" id="nZh"></div>
     <div class="look" id="nLook"></div>
+    <div class="heads" id="nHeads" hidden></div>
+    <div class="say" id="nSay" hidden></div>
     <div class="maplinks" id="nMaps"></div>
     <div class="tx" id="nText"></div>
   </section>
@@ -101,16 +143,16 @@ button{cursor:pointer}
 .list .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700}
 .list li.on .num{background:var(--gold)}
 .list small{display:block;color:var(--mute)}
-h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 </style>
   <h3>Stops</h3>
   <ol class="list" id="list"></ol>
+
+  
 
 <style>
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .set label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .set select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
-.note{font-size:14px;color:var(--mute)}
 .src a{color:var(--red)}
 .src li{margin:4px 0;font-size:14px}
 </style>
@@ -123,7 +165,7 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 
   <h3>Sources</h3>
   <ul class="src" id="src"></ul>
-  <p class="note">Narration written by Claude from the sources above, as a pilot. Opening hours and details can change.</p>
+  <p class="note">Narration written by Claude from the sources above. Opening hours, prices and access can change: check before you go.</p>
 </main>
 
 <style>
@@ -138,9 +180,9 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 </style>
-<div class="dock" role="region" aria-label="Player">
+<div class="dock" id="dock" role="region" aria-label="Player" hidden>
   <div class="in">
-    <div><div class="t" id="dTitle">Tap play to start</div><div class="s" id="dState">Stop 1 of 6</div></div>
+    <div><div class="t" id="dTitle">Tap play to start</div><div class="s" id="dState"></div></div>
     <div class="ctl">
       <button id="prev" aria-label="Previous stop"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg></button>
       <button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pIcon"><path d="M7 4v16l13-8z"/></svg></button>
@@ -151,146 +193,117 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 </div>
 
 <script>
-const WALK = {
-  id: "melbourne",
-  // Map calibration for the "Where am I?" pin: drawn y of the street, and pixels per metre north / south of it.
-  // Stop coordinates: museum (Wikipedia) and Num Pon Soon (Univ. of Melbourne record) are sourced; the others are placed along the street line between them.
-  frame: { baseY: 210, pxPerMN: 1.4, pxPerMS: 0.9 },
-  title: "Little Bourke Street",
-  zh: "墨爾本唐人街",
-  blurb: "Six stops, about 600 m on the flat, roughly 45 minutes with listening. Pilot walk for the China trip audio guide.",
-  stops: [
-    {
-      id: "gate", n: 1, x: 96, y: 210, lat: -37.81129, lon: 144.96530,
-      name: "The Swanston Street gate", zh: "唐人街牌坊",
-      look: "Stand under the red arch at the Swanston Street end of Little Bourke Street.",
-      script: [
-        "Welcome to Little Bourke Street, the heart of Melbourne's Chinatown. Before you is the red arch that marks its western entrance.",
-        "This is often described as the longest continuous Chinese settlement in the Western world, and the oldest Chinatown in the Southern Hemisphere. San Francisco's is older, but it had to be rebuilt elsewhere after the 1906 earthquake, which is why Melbourne can make the claim.",
-        "The arches are newer than they look. They went up in the 1970s, when the city and the Chinese community set out to revive a street that had been run down for decades.",
-        "But this isn't the first Chinese arch on this corner. In May 1901, when Australia became a federation, the Victorian Chinese community paid for a silk-covered arch on Swanston Street, built to look like a temple, as part of the city's celebrations. Chinese Melburnians were already putting their stamp on the city more than 120 years ago.",
-        "When you're ready, walk east along Little Bourke Street, away from Swanston Street."
-      ]
-    },
-    {
-      id: "goldrush", n: 2, x: 190, y: 210, lat: -37.81123, lon: 144.96590,
-      name: "A gold rush staging post", zh: "淘金時代",
-      look: "Pause anywhere along the first block, and look at the old two-storey shopfronts between the towers.",
-      script: [
-        "Gold was found in Victoria in 1851, and tens of thousands of Chinese men came looking for it, most of them from the Pearl River Delta around Guangzhou.",
-        "This end of Little Bourke Street suited them. It was a place to stay and pick up supplies on the way to the goldfields in central Victoria. The first Chinese lodging houses were recorded in late 1854, here and in Celestial Avenue, a lane just off this street.",
-        "By the mid-1850s this was a Chinese precinct, with homes, shops, workshops, eating houses and gambling rooms. In 1868 the writer Marcus Clarke wrote that one half of Little Bourke Street was not Melbourne, but China.",
-        "As the gold ran out, many miners drifted back to the city, and this street became their base. Business, clan and family networks ran from here across Australia and back to southern China.",
-        "Keep walking east. The next stop is a pale two-storey building on the corner of a narrow lane, Heffernan Lane."
-      ]
-    },
-    {
-      id: "numponsoon", n: 3, x: 262, y: 210, lat: -37.81116, lon: 144.96661,
-      name: "Num Pon Soon", zh: "南番順會館",
-      look: "200 to 202 Little Bourke Street, on the corner of Heffernan Lane. Look up at the first-floor windows and lanterns.",
-      script: [
-        "This building is Num Pon Soon, one of the most important buildings in Chinatown. It was built in 1861 and 1862 for Lowe Kong Meng, a merchant and leader of Melbourne's Chinese community.",
-        "The name joins three districts near Guangzhou: Num Hoi, Pon Yu and Soon Duc. The society that met here was one of the earliest district associations in Victoria, helping miners and other newcomers from those districts. The building has served as a Chinese clubhouse ever since.",
-        "Look at the mix of styles. The ground floor sits on a bluestone base and was once an open colonnade. Upstairs, the windows and lanterns are Chinese in feel. It's a colonial building that a Chinese community made its own.",
-        "Think of it as a preview of the guild halls and native-place associations you may see in Shanghai and Suzhou. Merchants from the same home district often built a shared hall in a new city.",
-        "Your next stop is just across Heffernan Lane: a small brick church."
-      ]
-    },
-    {
-      id: "gospelhall", n: 4, x: 300, y: 210, lat: -37.81114, lon: 144.96680,
-      name: "Gospel Hall, the Chinese Mission Church", zh: "福音堂",
-      look: "196 Little Bourke Street. Look for the patterned brickwork and pointed window heads.",
-      script: [
-        "This modest building was opened in July 1872 by the Wesleyan Methodists as a mission church for Chinese Melburnians. Today it's known as Gospel Hall, and it describes itself as the oldest Chinese church in Australia.",
-        "Methodist missionaries had already been working on the goldfields. This building brought their mission into the Chinatown quarter, led by James Moy Ling, a Chinese preacher.",
-        "Look at the bricks. The different colours set in patterns are called brick polychromy, and heritage experts rate this as a very early example of it in Victoria. The shape is plain, almost like a two-storey warehouse.",
-        "So within a few metres you have Num Pon Soon, built around home districts and clan ties, and a church built around conversion. Both were answers to the same question: how do you build a life in a strange city?",
-        "Now continue east to Russell Street, cross it, and look for Cohen Place, a short lane on your left leading north."
-      ]
-    },
-    {
-      id: "museum", n: 5, x: 470, y: 172, lat: -37.81080, lon: 144.96910,
-      name: "The Chinese Museum and the dragons", zh: "澳華歷史博物館",
-      look: "22 Cohen Place. The museum is in the old brick warehouse on the lane.",
-      script: [
-        "This is the Museum of Chinese Australian History, usually just called the Chinese Museum. It opened here in 1985, in a warehouse built in 1890 by the Cohen brothers for making furniture.",
-        "Inside is the Millennium Dragon, the largest processional dragon in the world, around 63 metres long. It winds down through the building. Its older companion, Dai Loong, is here too.",
-        "Dai Loong has its own story. When the Melbourne community ordered it in the late 1970s, the craft of dragon-making in Foshan, near Guangzhou, had almost died out. The order is credited with helping to revive it.",
-        "Downstairs there's an exhibit recreating life on the goldfields. The museum is usually open from 10 am to 4 pm, so it's an easy stop if you want a sit-down and a closer look.",
-        "For the last stop, go back to Little Bourke Street and keep heading east, past the restaurants, towards Exhibition Street."
-      ]
-    },
-    {
-      id: "food", n: 6, x: 590, y: 210, lat: -37.81088, lon: 144.96950,
-      name: "Chinatown today, and what to eat", zh: "今日唐人街",
-      look: "Anywhere near the eastern end of the street. Look at the menus in the windows.",
-      script: [
-        "For most of its history this was a Cantonese street. The miners, the merchants and the clan societies all came from the south.",
-        "Listen now and you'll hear mostly Mandarin, and sometimes Shanghainese, as newer migrants and students arrived. The menus changed with them: hand-pulled noodles, Sichuan chilli, pan-fried pork buns and soup dumplings now sit beside Cantonese roast meats and yum cha.",
-        "That makes this street a good rehearsal for your trip. Look out for xiaolongbao and shengjianbao, the soup dumplings and pan-fried buns Shanghai is famous for. Try both here, then compare them with the real thing.",
-        "If you want a suggestion for right now, tap Ask and tell me what you feel like eating.",
-        "That's the end of the walk. Thanks for listening. This pilot is for testing the voice, the stop length and the map before you leave for China."
-      ]
-    }
-  ],
-  sources: [
-    ["Chinatown, Melbourne (Wikipedia)", "https://en.wikipedia.org/wiki/Chinatown,_Melbourne"],
-    ["Chinese Museum: Little Bourke Street area", "https://chia.chinesemuseum.com.au/biogs/CH00015b.htm"],
-    ["Victorian Heritage Database: Num Pon Soon", "https://vhd.heritagecouncil.vic.gov.au/places/780"],
-    ["Victorian Heritage Database: Chinese Mission Church", "https://vhd.heritagecouncil.vic.gov.au/places/4246"],
-    ["Gospel Hall Melbourne: history", "https://www.ucghm.org.au/history"],
-    ["eMelbourne: Museum of Chinese Australian History", "https://www.emelbourne.net.au/biogs/EM01032b.htm"],
-    ["City of Melbourne: Chinatown arches", "https://whatson.melbourne.vic.gov.au/things-to-do/50th-anniversary-chinatown-arches"],
-    ["CBD News: the 1901 Chinese arch", "https://www.cbdnews.com.au/a-dizzying-wave-of-colour/"],
-    ["Culture Trip: Chinatown Melbourne", "https://theculturetrip.com/articles/chinatown-melbourne-is-the-all-australian-city-with-chinese-dna"]
-  ]
-};
-</script>
-<script>
 {
+const MODE = "B";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S = WALK.stops;
-let cur = 0, para = 0, playing = false, paused = false, token = 0;
-let rate = 1, voiceName = "";
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const hooks = { mark: [], map: [], walk: [], home: [] };
+let TRIP = null, WALK = null, S = [], cur = 0, para = 0, playing = false, paused = false, token = 0;
+let rate = 1, voiceName = "";
+let proj = null, VB = [0, 0, 390, 300];
+const walkCache = {};
+const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
+const loadWalk = async id => walkCache[id] || (walkCache[id] = await getJSON(`walks/${id}.json`));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const fmtDate = s => new Date(s + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+function dist(a, b, c, d){
+  const R = 6371000, r = x => x * Math.PI / 180, dl = r(c - a), dn = r(d - b);
+  const h = Math.sin(dl/2)**2 + Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
 
-$("blurb").textContent = WALK.blurb;
-$("src").innerHTML = WALK.sources.map(([t,u]) => `<li><a href="${esc(u)}">${esc(t)}</a></li>`).join("");
-
-// ---------- map ----------
-const streets = [
-  [20,70,660,70,10,"Lonsdale St"],[20,210,660,210,14,"Little Bourke St"],[20,300,660,300,10,"Bourke St"],
-  [60,30,60,320,12,"Swanston St"],[330,30,330,320,12,"Russell St"],[630,30,630,320,12,"Exhibition St"],
-  [281,70,281,210,5,"Heffernan Ln"],[470,70,470,210,5,"Cohen Pl"]
-];
-function drawMap(){
-  const lab = streets.map(([x1,y1,x2,y2,w,n]) => {
-    const horiz = y1 === y2;
-    const minor = w < 8;
-    return `<line class="st" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>` +
-      (horiz ? `<text class="sl" x="${n==="Little Bourke St"?342:380}" y="${n==="Little Bourke St"?y1+40:y1-11}">${n}</text>`
-             : minor ? `<text class="sl sm" x="${x1+8}" y="104">${n}</text>`
-                     : `<text class="sl" x="${x1}" y="20" text-anchor="middle">${n}</text>`);
+// ---------- home ----------
+function walkCard(w){
+  const city = TRIP.cities.find(c => c.id === w.city) || {};
+  return `<a class="card" href="#${esc(w.id)}"><b>${esc(w.title)}</b><span class="zh">${esc(w.zh || "")}</span>` +
+    `<div class="meta">${esc(city.name || "")} · ${w.stops} stops · about ${esc(w.km)} km · ${esc(w.mins)} min</div>` +
+    (w.access ? `<div class="meta">${esc(w.access)}</div>` : "") + `<span class="pill">${esc(w.style)}</span></a>`;
+}
+function renderHome(){
+  const t = today(), walksOf = id => TRIP.walks.filter(w => w.city === id);
+  const here = TRIP.cities.find(c => (c.stays || []).some(([a, b]) => t >= a && t <= b));
+  const first = TRIP.cities.filter(c => c.stays && c.stays.length).map(c => c.stays[0][0]).sort()[0];
+  let h;
+  if (here) {
+    const ws = walksOf(here.id);
+    h = `<h2>Today in ${esc(here.name)}</h2><p class="note" style="margin:0">${ws.length ? "Pick a walk. Two or three in a day is plenty." : "No walks written for here yet."}</p><div class="cards">${ws.map(walkCard).join("")}</div>`;
+  } else if (first && t < first) {
+    const sh = TRIP.cities.find(c => c.stays && c.stays.length && c.stays[0][0] === first);
+    h = `<h2>Trip starts ${esc(fmtDate(first))}</h2><p class="note" style="margin:0">Try a walk now to get a feel for it. The first stop is ${esc(sh ? sh.name : "")}.</p><div class="cards">${TRIP.walks.slice(0, 4).map(walkCard).join("")}</div>`;
+  } else {
+    h = `<h2>All walks</h2><div class="cards">${TRIP.walks.map(walkCard).join("")}</div>`;
+  }
+  $("today").innerHTML = h;
+  $("cities").innerHTML = TRIP.cities.map(c => {
+    const ws = walksOf(c.id);
+    const when = (c.stays || []).map(([a, b]) => `${fmtDate(a)}–${fmtDate(b)}`).join(" and ") || c.note || "";
+    return `<section class="city"><h4>${esc(c.name)} <span class="zh">${esc(c.zh || "")}</span></h4><div class="when">${esc(when)}</div>` +
+      (ws.length ? `<div class="cards">${ws.map(walkCard).join("")}</div>` : `<p class="note">Walks coming soon.</p>`) + `</section>`;
   }).join("");
-  const route = `<path class="route" d="M96 224 H470 V172 M470 224 H590"/>`;
-  const pins = S.map((s,i) => `<g class="pin${i===cur?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="Stop ${s.n}: ${esc(s.name)}"><circle cx="${s.x}" cy="${s.y}" r="19"/><text x="${s.x}" y="${s.y}">${s.n}</text></g>`).join("");
-  $("map").innerHTML = `${lab}${route}${pins}<text class="sl" x="664" y="322" text-anchor="end">N ↑</text>`;
+}
+$("nearBtn").addEventListener("click", () => {
+  if (!("geolocation" in navigator)) { $("near").textContent = "Location isn't available here."; return; }
+  $("near").textContent = "Finding you…";
+  navigator.geolocation.getCurrentPosition(p => {
+    const { latitude: la, longitude: lo } = p.coords;
+    const ws = TRIP.walks.map(w => ({ w, d: dist(la, lo, w.start[0], w.start[1]) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    $("near").innerHTML = ws.map(({ w, d }) => walkCard(w).replace('<div class="meta">', `<div class="meta">${d < 1000 ? Math.round(d) + " m" : (d/1000).toFixed(1) + " km"} to the start · `)).join("");
+  }, err => { $("near").textContent = err.code === 1 ? "Location permission was declined." : "Couldn't get your location."; },
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+});
+
+// ---------- walk: map ----------
+function setWalk(w){
+  WALK = w; S = w.stops;
+  const b = w.map.bbox, k0 = 111320 * Math.cos(((b[0] + b[2]) / 2) * Math.PI / 180);
+  const k = 390 / ((b[3] - b[1]) * k0);
+  proj = (la, lo) => [(lo - b[1]) * k0 * k, (b[2] - la) * 111320 * k];
+  VB = [0, 0, 390, Math.round((b[2] - b[0]) * 111320 * k)];
+  w.pxPerM = k;
+  S.forEach(s => { [s.x, s.y] = proj(s.lat, s.lon).map(v => Math.round(v)); });
+  $("map").setAttribute("viewBox", VB.join(" "));
+  $("map").setAttribute("aria-label", `Map of ${w.title} with ${S.length} numbered stops`);
+  $("src").innerHTML = (w.sources || []).map(([t,u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("");
+}
+function drawMap(){
+  const M = WALK.map, P = (la, lo) => proj(la, lo).map(v => v.toFixed(1)), pts = a => a.map(p => P(p[0], p[1]).join(",")).join(" ");
+  const water = (M.water || []).map(a => `<polygon class="water" points="${pts(a)}"/>`).join("");
+  const parks = (M.parks || []).map(a => `<polygon class="park" points="${pts(a)}"/>`).join("");
+  const st = M.streets.flatMap(s => s.lines.map(l => `<polyline class="st" stroke-width="${s.w * 0.8}" points="${pts(l)}"/>`)).join("");
+  const lab = M.streets.filter(s => s.label).map(s => {
+    const [x, y] = P(s.label[0], s.label[1]);
+    return `<text class="sl" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${s.label[2] || 0} ${x} ${y})">${esc(s.name)}</text>`;
+  }).join("");
+  const route = `<polyline class="route" points="${S.map(s => s.x + "," + s.y).join(" ")}"/>`;
+  const pins = S.map((s,i) => `<g class="pin${i===cur?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="Stop ${s.n}: ${esc(s.name)}"><circle cx="${s.x}" cy="${s.y}" r="13"/><text x="${s.x}" y="${s.y}">${s.n}</text></g>`).join("");
+  $("map").innerHTML = `${water}${parks}${st}${lab}${route}${pins}<text class="sl" x="${VB[2] - 8}" y="${VB[3] - 8}" text-anchor="end">N ↑ · ${esc(M.credit || "© OpenStreetMap")}</text>`;
   hooks.map.forEach(f => f());
 }
 $("map").addEventListener("click", e => { const g = e.target.closest(".pin"); if (g) go(+g.dataset.i, true); });
 $("map").addEventListener("keydown", e => { const g = e.target.closest(".pin"); if (g && (e.key==="Enter"||e.key===" ")) { e.preventDefault(); go(+g.dataset.i, true); } });
 
-// ---------- list + now ----------
+// ---------- walk: list + now ----------
 function drawList(){
-  $("list").innerHTML = S.map((s,i) => `<li class="${i===cur?'on':''}"><button data-i="${i}"><span class="num">${s.n}</span><span>${esc(s.name)}<small class="zh">${esc(s.zh)}</small></span></button></li>`).join("");
+  $("list").innerHTML = S.map((s,i) => `<li class="${i===cur?'on':''}"><button data-i="${i}"><span class="num">${s.n}</span><span>${esc(s.name)}<small class="zh">${esc(s.zh || "")}</small></span></button></li>`).join("");
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i, true); });
+let zhVoice = null;
+function pickZh(){ zhVoice = (window.speechSynthesis?.getVoices() || []).find(v => /^zh(-|_)?(CN|Hans)?/i.test(v.lang)) || null; }
 function drawNow(){
   const s = S[cur];
   $("nTitle").textContent = `${s.n}. ${s.name}`;
-  $("nZh").textContent = s.zh;
+  $("nZh").textContent = s.zh || "";
   $("nLook").textContent = s.look;
+  $("nHeads").hidden = !s.heads;
+  if (s.heads) $("nHeads").innerHTML = `<b>Heads-up</b>${esc(s.heads)}`;
+  $("nSay").hidden = !s.say;
+  if (s.say) {
+    pickZh();
+    $("nSay").innerHTML = `<span class="c zh">${esc(s.say.zh)}</span><span><span class="p">${esc(s.say.py)}</span><br><span class="m">${esc(s.say.en)}</span></span>` +
+      (zhVoice ? `<button id="sayBtn">Hear it</button>` : "");
+    if (zhVoice) $("sayBtn").onclick = () => { const u = new SpeechSynthesisUtterance(s.say.zh); u.voice = zhVoice; u.lang = zhVoice.lang; u.rate = 0.8; speechSynthesis.cancel(); if (playing) { engine && engine.stop(); playing = false; paused = false; mark(); } speechSynthesis.speak(u); };
+  }
   const q = encodeURIComponent(s.name);
   $("nMaps").innerHTML =
     `<a href="https://uri.amap.com/marker?position=${s.lon},${s.lat}&name=${q}&coordinate=wgs84&callnative=1" target="_blank" rel="noopener">Open in Amap</a>` +
@@ -300,8 +313,8 @@ function drawNow(){
   $("dTitle").textContent = `${s.n}. ${s.name}`;
   mark();
 }
-const hooks = { mark: [], map: [] };
 function mark(){
+  if (!WALK) return;
   document.querySelectorAll(".tx p").forEach((p,i) => p.classList.toggle("cur", playing && i===para));
   $("prog").style.width = (playing || paused ? Math.round(100*(para+ (playing?0.5:0))/S[cur].script.length) : 0) + "%";
   $("dState").textContent = (playing ? "Playing" : paused ? "Paused" : "Ready") + ` · Stop ${S[cur].n} of ${S.length}`;
@@ -312,54 +325,57 @@ function mark(){
 function redraw(){ drawMap(); drawList(); drawNow(); }
 
 // ---------- speech ----------
+// Engine interface: speakFrom(stop, fromPara, onPara, onDone), pause(), resume(), stop()
 const deviceEngine = {
   name: "device",
   ok: "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined",
   voices(){ return (window.speechSynthesis?.getVoices()||[]).filter(v => /^en/i.test(v.lang)); },
   speakFrom(stop, from, onPara, onDone){
     const my = ++token; speechSynthesis.cancel();
+    const lines = (stop.heads && from === 0) ? ["Heads-up. " + stop.heads, ...stop.script] : stop.script, off = lines.length - stop.script.length;
     const sayN = i => {
       if (my !== token) return;
-      if (i >= stop.script.length) { onDone(); return; }
-      onPara(i);
-      const u = new SpeechSynthesisUtterance(stop.script[i]);
+      if (i >= lines.length) { onDone(); return; }
+      onPara(Math.max(0, i - off));
+      const u = new SpeechSynthesisUtterance(lines[i]);
       u.rate = rate; u.lang = "en-AU";
       const v = this.voices().find(v => v.name === voiceName); if (v) u.voice = v;
       u.onend = () => sayN(i+1);
       u.onerror = ev => { if (my === token && ev.error !== "interrupted" && ev.error !== "canceled") sayN(i+1); };
       speechSynthesis.speak(u);
     };
-    sayN(from);
+    sayN(from === 0 ? 0 : from + off);
   },
   pause(){ token++; speechSynthesis.cancel(); },
   resume(){},
-  stop(){ token++; speechSynthesis.cancel(); }
+  stop(){ token++; if (this.ok) speechSynthesis.cancel(); }
 };
 let engine = deviceEngine;
 
 function play(){
-  if (!engine) return;
+  if (!engine || !WALK) return;
   if (paused && engine.resumable) { engine.resumable = false; engine.resume(); playing = true; paused = false; mark(); return; }
   playing = true; paused = false; mark();
-  const stop = S[cur], here = cur;
-  engine.speakFrom(stop, para, i => { if (cur===here){ para = i; mark(); scrollPara(); } }, () => {
-    if (cur !== here) return;
+  const stop = S[cur], here = cur, w = WALK;
+  engine.speakFrom(stop, para, i => { if (cur===here && WALK===w){ para = i; mark(); scrollPara(); } }, () => {
+    if (cur !== here || WALK !== w) return;
     playing = false; paused = false; para = 0; mark();
   });
 }
 function scrollPara(){ const p = $("p"+para); if (p && para > 0 && window.innerWidth < 900) p.scrollIntoView({block:"center", behavior:"smooth"}); }
 function pause(){ engine.pause(); playing = false; paused = true; mark(); }
+function stopAll(){ try { engine && engine.stop(); } catch(e){} playing = false; paused = false; para = 0; }
 function go(i, autoplay){
-  engine && engine.stop();
-  cur = Math.max(0, Math.min(S.length-1, i)); para = 0; playing = false; paused = false;
-  store.set("ag-stop", String(cur));
+  stopAll();
+  cur = Math.max(0, Math.min(S.length-1, i));
+  store.set("ag-stop-" + WALK.id, String(cur));
   redraw();
   if (autoplay) play();
 }
 $("play").addEventListener("click", () => playing ? pause() : play());
 $("prev").addEventListener("click", () => go(cur-1, playing));
 $("next").addEventListener("click", () => go(cur+1, playing));
-$("rate").addEventListener("change", e => { rate = +e.target.value; store.set("ag-rate", e.target.value); if (engine.setRate) engine.setRate(rate); else if (playing){ engine.stop(); play(); } });
+$("rate").addEventListener("change", e => { rate = +e.target.value; store.set("ag-rate", e.target.value); if (engine && engine.setRate) engine.setRate(rate); else if (playing){ engine.stop(); play(); } });
 $("voice").addEventListener("change", e => { voiceName = e.target.value; store.set("ag-voice", voiceName); if (playing){ engine.stop(); play(); } });
 
 function fillDeviceVoices(){
@@ -367,15 +383,54 @@ function fillDeviceVoices(){
   $("voice").innerHTML = vs.length ? vs.map(v => `<option${v.name===voiceName?' selected':''}>${esc(v.name)}</option>`).join("") : "<option>Phone default</option>";
   if (!vs.find(v=>v.name===voiceName) && vs[0]) voiceName = vs[0].name;
 }
-
-const savedStop = +store.get("ag-stop"); if (savedStop >= 0 && savedStop < S.length) cur = savedStop;
 const savedRate = store.get("ag-rate"); if (savedRate) { rate = +savedRate; $("rate").value = savedRate; }
 voiceName = store.get("ag-voice") || "";
-redraw();
+
+// ---------- routing: #home, #<walk>, #<walk>-<stop> ----------
+function showHome(){
+  stopAll(); WALK = null;
+  document.body.classList.add("home");
+  $("homeView").hidden = false; $("walkView").hidden = true; $("dock").hidden = true; $("backRow").hidden = true; $("styleBadge").hidden = true;
+  $("wTitle").textContent = TRIP.title; $("wZh").textContent = TRIP.zh || ""; $("blurb").textContent = TRIP.blurb || "";
+  renderHome();
+  hooks.home.forEach(f => f());
+  scrollTo(0, 0);
+}
+async function showWalk(id, stopN){
+  let w;
+  try { w = await loadWalk(id); } catch(e) { $("blurb").textContent = "Couldn't load that walk. Open the guide once with data so it can save the walks."; return; }
+  const fresh = !WALK || WALK.id !== id;
+  if (fresh) { stopAll(); setWalk(w); }
+  document.body.classList.remove("home");
+  $("homeView").hidden = true; $("walkView").hidden = false; $("dock").hidden = false; $("backRow").hidden = false;
+  $("wTitle").textContent = w.title; $("wZh").textContent = w.zh || ""; $("blurb").textContent = w.blurb;
+  $("styleBadge").hidden = !w.style; $("styleBadge").textContent = `Style: ${w.style}`;
+  const saved = +store.get("ag-stop-" + id);
+  const target = stopN ? stopN - 1 : (fresh ? (saved >= 0 && saved < S.length ? saved : 0) : cur);
+  if (fresh || target !== cur) { cur = Math.max(0, Math.min(S.length - 1, target)); redraw(); }
+  hooks.walk.forEach(f => f(!!stopN));
+  if (fresh) scrollTo(0, 0);
+}
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h || h === "home") return showHome();
+  const ids = TRIP.walks.map(w => w.id).sort((a, b) => b.length - a.length);
+  const id = ids.find(x => h === x || (h.startsWith(x + "-") && /^\d+$/.test(h.slice(x.length + 1))));
+  if (!id) return showHome();
+  showWalk(id, h.length > id.length ? +h.slice(id.length + 1) : 0);
+}
+addEventListener("hashchange", route);
+const ready = (async () => {
+  try { TRIP = await getJSON("walks/index.json"); }
+  catch(e) { $("today").innerHTML = "<h2>Couldn't load the walks</h2><p class='note'>Open the guide once with a data connection so it can save them for offline use.</p>"; return false; }
+  route();
+  return true;
+})();
 
 // ---------- Version B: phone voice, offline install, Where am I, pocket mode, Ask link ----------
-const GUIDE_VERSION = "2026-12-09.1052";
+const GUIDE_VERSION = "2026-12-09.1617";
 const A_URL = "https://claude.ai/artifact/6oiCTT1RbkeqoaFcKfSGS1";
+document.body.append($("upd"), $("pocket"));   // keep these visible on every screen
 
 function engineNote(){
   const n = deviceEngine.voices().length;
@@ -385,7 +440,7 @@ function engineNote(){
 }
 if (!deviceEngine.ok) engine = null;
 fillDeviceVoices(); engineNote();
-if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { fillDeviceVoices(); engineNote(); };
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { fillDeviceVoices(); engineNote(); pickZh(); };
 $("src").insertAdjacentHTML("afterend", `<p class="note">Guide version ${esc(GUIDE_VERSION)}</p>`);
 
 // ---------- offline install + update banner ----------
@@ -393,7 +448,7 @@ if ("serviceWorker" in navigator) {
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
   navigator.serviceWorker.register("sw.js").then(reg => {
-    $("offline").textContent = navigator.onLine ? "Saved for offline use on this phone." : "Running offline.";
+    $("offline").textContent = navigator.onLine ? "All walks saved for offline use on this phone." : "Running offline.";
     const offer = w => {
       if (!w || !navigator.serviceWorker.controller) return;
       $("upd").hidden = false;
@@ -413,55 +468,34 @@ if (isApp) $("install").hidden = true;
 // ---------- Ask: opens Version A (Claude) at this stop ----------
 function askLink(){
   const a = $("askLink"), on = navigator.onLine;
+  if (!WALK) return;
+  a.hidden = WALK.ask === false;
   a.href = `${A_URL}#${WALK.id}-${S[cur].n}`;
   a.textContent = on ? `Ask about stop ${S[cur].n}` : `Ask needs data`;
   a.classList.toggle("off", !on);
 }
 $("askLink").addEventListener("click", e => { if (!navigator.onLine) e.preventDefault(); });
 addEventListener("online", askLink); addEventListener("offline", askLink);
-hooks.mark.push(askLink); askLink();
+hooks.mark.push(askLink);
 
-// ---------- Where am I? One GPS fix, pinned on the drawn map ----------
-// The drawn map isn't to scale, so the pin is placed relative to the stops:
-// position along the walk (between neighbouring stops) sets x; distance north/south of the street sets y.
-function dist(a, b, c, d){
-  const R = 6371000, r = x => x * Math.PI / 180;
-  const dl = r(c - a), dn = r(d - b);
-  const h = Math.sin(dl/2)**2 + Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-const F = WALK.frame || { baseY: 210, pxPerMN: 1.4, pxPerMS: 0.9 };
-const lat0 = S[0].lat, mLat = 111320, mLon = 111320 * Math.cos(lat0 * Math.PI / 180);
-const toM = (la, lo) => [(lo - S[0].lon) * mLon, (la - lat0) * mLat];
-const [ex, ey] = toM(S[S.length-1].lat, S[S.length-1].lon), eL = Math.hypot(ex, ey);
-const ux = ex / eL, uy = ey / eL;                           // unit vector along the street
-const uv = (la, lo) => { const [x, y] = toM(la, lo); return [x*ux + y*uy, -x*uy + y*ux]; }; // [along, left/north]
-const ctrl = S.map(s => [uv(s.lat, s.lon)[0], s.x]).sort((a, b) => a[0] - b[0]);
-function xFor(u){
-  if (u <= ctrl[0][0]) { const [a, b] = [ctrl[0], ctrl[1]]; return a[1] + (u - a[0]) * (b[1] - a[1]) / (b[0] - a[0] || 1); }
-  for (let k = 1; k < ctrl.length; k++) if (u <= ctrl[k][0]) {
-    const [a, b] = [ctrl[k-1], ctrl[k]]; return a[1] + (u - a[0]) * (b[1] - a[1]) / (b[0] - a[0] || 1);
-  }
-  const [a, b] = [ctrl[ctrl.length-2], ctrl[ctrl.length-1]]; return b[1] + (u - b[0]) * (b[1] - a[1]) / (b[0] - a[0] || 1);
-}
-const yFor = v => F.baseY - (v >= 0 ? v * F.pxPerMN : v * F.pxPerMS);
+// ---------- Where am I? One GPS fix, placed on the to-scale map ----------
 let you = null;
 function drawYou(){
   const old = document.getElementById("you"); if (old) old.remove();
-  if (!you) return false;
-  const [u, v] = uv(you.la, you.lo);
-  let x = xFor(u), y = yFor(v);
-  const off = x < 24 || x > 656 || y < 34 || y > 316;
-  const cx = Math.min(656, Math.max(24, x)), cy = Math.min(316, Math.max(34, y));
+  if (!you || !WALK || you.walk !== WALK.id) return false;
+  const [x, y] = proj(you.la, you.lo);
+  const m = 16, W = VB[2], H = VB[3];
+  const off = x < m || x > W - m || y < m || y > H - m;
+  const cx = Math.min(W - m, Math.max(m, x)), cy = Math.min(H - m, Math.max(m, y));
   const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
   g.id = "you"; g.setAttribute("class", "you");
   if (off) {
     const ang = Math.atan2(y - cy, x - cx) * 180 / Math.PI;
-    g.innerHTML = `<g transform="translate(${cx} ${cy}) rotate(${ang})"><path d="M14 0 L-8 -10 L-4 0 L-8 10 Z" fill="#1a73e8"/></g>`;
+    g.innerHTML = `<g transform="translate(${cx} ${cy}) rotate(${ang})"><path d="M12 0 L-7 -9 L-3 0 L-7 9 Z" fill="#1a73e8"/></g>`;
   } else {
-    const r = Math.min(60, Math.max(14, you.acc * 0.9));
-    g.innerHTML = `<circle class="halo" cx="${cx}" cy="${cy}" r="${r}"/><circle class="dot" cx="${cx}" cy="${cy}" r="9"/>` +
-      `<text x="${cx}" y="${cy - 16}" text-anchor="middle">You</text>`;
+    const r = Math.min(70, Math.max(12, you.acc * WALK.pxPerM));
+    g.innerHTML = `<circle class="halo" cx="${cx}" cy="${cy}" r="${r}"/><circle class="dot" cx="${cx}" cy="${cy}" r="8"/>` +
+      `<text x="${cx}" y="${cy - 14}" text-anchor="middle">You</text>`;
   }
   $("map").appendChild(g);
   return off;
@@ -474,16 +508,17 @@ $("locate").addEventListener("click", () => {
     const { latitude: la, longitude: lo, accuracy } = p.coords;
     let best = 0, bd = Infinity;
     S.forEach((s,i) => { const d = dist(la, lo, s.lat, s.lon); if (d < bd) { bd = d; best = i; } });
-    if (bd > 2000) { you = null; drawYou(); $("gpsline").textContent = `You're about ${(bd/1000).toFixed(1)} km from the walk.`; return; }
-    you = { la, lo, acc: accuracy };
+    if (bd > 3000) { you = null; drawYou(); $("gpsline").textContent = `You're about ${(bd/1000).toFixed(1)} km from this walk.`; return; }
+    you = { la, lo, acc: accuracy, walk: WALK.id };
     const off = drawYou();
-    $("gpsline").textContent = (off ? "You're off this map; the blue arrow points your way. " : "You're the blue dot (approximate). ") +
+    $("gpsline").textContent = (off ? "You're off this map; the blue arrow points your way. " : "You're the blue dot. ") +
       `Nearest is stop ${S[best].n}, about ${Math.round(bd)} m away (±${Math.round(accuracy)} m).`;
     $("map").scrollIntoView({ block: "start", behavior: "smooth" });
   }, err => {
     $("gpsline").textContent = err.code === 1 ? "Location permission was declined." : "Couldn't get your location.";
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 });
+hooks.walk.push(() => { if (!you || you.walk !== WALK.id) $("gpsline").textContent = ""; askLink(); });
 
 // ---------- Pocket mode: keep awake while playing, black screen, double-tap to wake ----------
 const pk = document.createElement("label");
@@ -503,6 +538,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 const pocketShown = () => !$("pocket").hidden;
 function pocketText(){
+  if (!WALK) return;
   const s = S[cur];
   $("pocketMsg").textContent = playing ? `Playing stop ${s.n}: ${s.name} · double-tap to wake`
     : `Stop ${s.n} finished · double-tap to wake`;
@@ -536,6 +572,7 @@ hooks.mark.push(() => {
   if (pocketShown()) pocketText();
   wasPlaying = playing;
 });
+hooks.home.push(() => { $("pocket").hidden = true; letSleep(); clearTimeout(blackT); });
 
 }
 </script>
