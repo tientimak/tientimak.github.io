@@ -28,7 +28,6 @@ button{cursor:pointer}
 .top h1{margin:0;font:700 clamp(28px,6vw,44px)/1.05 "Outfit",system-ui,sans-serif;text-wrap:balance}
 .top .zh{font-size:20px;opacity:.9}
 .top p{max-width:980px;margin:8px auto 0;opacity:.92;font-size:15px}
-.badge{display:inline-block;margin-top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 12px;font-size:13px}
 .back{max-width:980px;margin:0 auto 8px;display:block}
 .back a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;min-height:36px;align-items:center}
 </style>
@@ -36,7 +35,6 @@ button{cursor:pointer}
   <div class="back" id="backRow" hidden><a href="#home">← All walks</a></div>
   <div class="row"><h1 id="wTitle">China trip audio walks</h1><span class="zh" id="wZh">中國之旅</span></div>
   <p id="blurb"></p>
-  <p style="margin-top:0"><span class="badge">Version B · Phone voice · works offline</span> <span class="badge" id="styleBadge" hidden></span></p>
 </header>
 
 <style>
@@ -50,7 +48,7 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .card b{display:block;font:700 18px/1.25 "Outfit",system-ui,sans-serif}
 .card .zh{color:var(--mute);font-size:14px}
 .card .meta{font-size:13px;color:var(--mute);margin-top:6px}
-.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--gold);color:#1d1a1c;margin-top:6px}
+.card.wel{border-left:5px solid var(--gold);background:var(--card)}
 .city{border-top:1px solid var(--line);padding:14px 0}
 .city h4{margin:0;font:700 20px/1.2 "Outfit",system-ui,sans-serif}
 .city .when{font-size:14px;color:var(--mute)}
@@ -59,7 +57,6 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 <main class="wrap" id="homeView">
   <section class="today" id="today"></section>
   <h3>Near me</h3>
-  <p class="note" style="margin-top:0">One location check, then the closest walks. Nothing is tracked.</p>
   <button class="btn" id="nearBtn">Find walks near me</button>
   <div class="cards" id="near"></div>
   <h3>All cities</h3>
@@ -80,9 +77,9 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .maprow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:6px 8px 2px}
 </style>
 <main class="wrap" id="walkView" hidden>
-  <div class="mapcard">
+  <div class="mapcard" id="mapcard">
     <svg id="map" viewBox="0 0 390 300" role="img" aria-label="Walk map"></svg>
-    <div class="maprow"><span id="mapnote">Map drawn to scale. Tap a pin to play.</span><span id="gpsline"></span></div>
+    <div class="maprow"><span id="mapnote">Tap a pin to play.</span><span id="gpsline"></span></div>
   </div>
   <style>
 [hidden]{display:none!important}
@@ -104,9 +101,9 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
   <div class="tools">
     <button id="locate">Where am I?</button>
     <a class="btn ask" id="askLink" href="#" target="_blank" rel="noopener">Ask about this stop</a>
-    <span class="note" id="offline">Checking offline support…</span>
+    <span class="note" id="offline"></span>
   </div>
-  <div class="tip" id="install"><strong>Install it:</strong> Android Chrome: ⋮ menu → <em>Add to Home screen</em>. iPhone Safari: Share → <em>Add to Home Screen</em>. Open it once with data, then it works without.</div>
+  <div class="tip" id="install">Install for offline use: browser menu or Share → <em>Add to Home Screen</em>.</div>
   <button class="upd" id="upd" hidden>Update available · tap to refresh</button>
   <div class="pocket" id="pocket" hidden><p id="pocketMsg"></p></div>
 
@@ -122,6 +119,9 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .say .c{font:500 30px/1.1 "Noto Sans TC","PingFang TC",sans-serif}
 .say .p{font-weight:600}.say .m{font-size:14px;color:var(--mute)}
 .say button{margin-left:auto;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+.takes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.takes button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.takes button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d1a1c}
 .maplinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .maplinks a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .maplinks a:first-child{background:var(--red);border-color:var(--red);color:#fff}
@@ -130,6 +130,7 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 </style>
   <section class="now" aria-live="polite">
     <h2 id="nTitle"></h2><div class="zh" id="nZh"></div>
+    <div class="takes" id="nTakes" role="group" aria-label="Choose a voice" hidden></div>
     <div class="look" id="nLook"></div>
     <div class="heads" id="nHeads" hidden></div>
     <div class="say" id="nSay" hidden></div>
@@ -144,7 +145,7 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .list li.on .num{background:var(--gold)}
 .list small{display:block;color:var(--mute)}
 </style>
-  <h3>Stops</h3>
+  <h3 id="listHead">Stops</h3>
   <ol class="list" id="list"></ol>
 
   
@@ -165,7 +166,7 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 
   <h3>Sources</h3>
   <ul class="src" id="src"></ul>
-  <p class="note">Narration written by Claude from the sources above. Opening hours, prices and access can change: check before you go.</p>
+  <p class="note">Written by Claude from these sources. Check opening hours before you go.</p>
 </main>
 
 <style>
@@ -218,19 +219,24 @@ function walkCard(w){
   const city = TRIP.cities.find(c => c.id === w.city) || {};
   return `<a class="card" href="#${esc(w.id)}"><b>${esc(w.title)}</b><span class="zh">${esc(w.zh || "")}</span>` +
     `<div class="meta">${esc(city.name || "")} · ${w.stops} stops · about ${esc(w.km)} km · ${esc(w.mins)} min</div>` +
-    (w.access ? `<div class="meta">${esc(w.access)}</div>` : "") + `<span class="pill">${esc(w.style)}</span></a>`;
+    (w.access ? `<div class="meta">${esc(w.access)}</div>` : "") + `</a>`;
+}
+function welCard(w){
+  return `<a class="card wel" href="#${esc(w.id)}"><b>${esc(w.title)}</b><span class="zh">${esc(w.zh || "")}</span>` +
+    `<div class="meta">${w.stops} chapters · about ${esc(w.mins)} min listen</div></a>`;
 }
 function renderHome(){
   const t = today(), walksOf = id => TRIP.walks.filter(w => w.city === id);
+  const wel = id => (TRIP.welcomes || []).filter(w => w.city === id).map(welCard).join("");
   const here = TRIP.cities.find(c => (c.stays || []).some(([a, b]) => t >= a && t <= b));
   const first = TRIP.cities.filter(c => c.stays && c.stays.length).map(c => c.stays[0][0]).sort()[0];
   let h;
   if (here) {
     const ws = walksOf(here.id);
-    h = `<h2>Today in ${esc(here.name)}</h2><p class="note" style="margin:0">${ws.length ? "Pick a walk. Two or three in a day is plenty." : "No walks written for here yet."}</p><div class="cards">${ws.map(walkCard).join("")}</div>`;
+    h = `<h2>Today in ${esc(here.name)}</h2>${ws.length ? "" : `<p class="note" style="margin:0">No walks here yet.</p>`}<div class="cards">${wel(here.id)}${ws.map(walkCard).join("")}</div>`;
   } else if (first && t < first) {
     const sh = TRIP.cities.find(c => c.stays && c.stays.length && c.stays[0][0] === first);
-    h = `<h2>Trip starts ${esc(fmtDate(first))}</h2><p class="note" style="margin:0">Try a walk now to get a feel for it. The first stop is ${esc(sh ? sh.name : "")}.</p><div class="cards">${TRIP.walks.slice(0, 4).map(walkCard).join("")}</div>`;
+    h = `<h2>Trip starts ${esc(fmtDate(first))}</h2><div class="cards">${sh ? wel(sh.id) : ""}${TRIP.walks.filter(w => !sh || w.city === sh.id).map(walkCard).join("")}</div>`;
   } else {
     h = `<h2>All walks</h2><div class="cards">${TRIP.walks.map(walkCard).join("")}</div>`;
   }
@@ -239,7 +245,7 @@ function renderHome(){
     const ws = walksOf(c.id);
     const when = (c.stays || []).map(([a, b]) => `${fmtDate(a)}–${fmtDate(b)}`).join(" and ") || c.note || "";
     return `<section class="city"><h4>${esc(c.name)} <span class="zh">${esc(c.zh || "")}</span></h4><div class="when">${esc(when)}</div>` +
-      (ws.length ? `<div class="cards">${ws.map(walkCard).join("")}</div>` : `<p class="note">Walks coming soon.</p>`) + `</section>`;
+      (ws.length || wel(c.id) ? `<div class="cards">${wel(c.id)}${ws.map(walkCard).join("")}</div>` : `<p class="note">Walks coming soon.</p>`) + `</section>`;
   }).join("");
 }
 $("nearBtn").addEventListener("click", () => {
@@ -254,8 +260,14 @@ $("nearBtn").addEventListener("click", () => {
 });
 
 // ---------- walk: map ----------
+let prefStyle = store.get("ag-style") || "";
+function useTake(s, i){ s.ti = i; s.script = s.takes[i].script; }
 function setWalk(w){
   WALK = w; S = w.stops;
+  S.forEach(s => { if (!s.takes) s.takes = [{ style: w.style, script: s.script }]; const i = s.takes.findIndex(t => t.style === prefStyle); useTake(s, i < 0 ? 0 : i); });
+  $("mapcard").hidden = !w.map; $("listHead").textContent = w.kind === "welcome" ? "Chapters" : "Stops";
+  $("src").innerHTML = (w.sources || []).map(([t,u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("");
+  if (!w.map) { proj = null; return; }
   const b = w.map.bbox, k0 = 111320 * Math.cos(((b[0] + b[2]) / 2) * Math.PI / 180);
   const k = 390 / ((b[3] - b[1]) * k0);
   proj = (la, lo) => [(lo - b[1]) * k0 * k, (b[2] - la) * 111320 * k];
@@ -264,9 +276,9 @@ function setWalk(w){
   S.forEach(s => { [s.x, s.y] = proj(s.lat, s.lon).map(v => Math.round(v)); });
   $("map").setAttribute("viewBox", VB.join(" "));
   $("map").setAttribute("aria-label", `Map of ${w.title} with ${S.length} numbered stops`);
-  $("src").innerHTML = (w.sources || []).map(([t,u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("");
 }
 function drawMap(){
+  if (!WALK.map) return;
   const M = WALK.map, P = (la, lo) => proj(la, lo).map(v => v.toFixed(1)), pts = a => a.map(p => P(p[0], p[1]).join(",")).join(" ");
   const water = (M.water || []).map(a => `<polygon class="water" points="${pts(a)}"/>`).join("");
   const parks = (M.parks || []).map(a => `<polygon class="park" points="${pts(a)}"/>`).join("");
@@ -285,7 +297,7 @@ $("map").addEventListener("keydown", e => { const g = e.target.closest(".pin"); 
 
 // ---------- walk: list + now ----------
 function drawList(){
-  $("list").innerHTML = S.map((s,i) => `<li class="${i===cur?'on':''}"><button data-i="${i}"><span class="num">${s.n}</span><span>${esc(s.name)}<small class="zh">${esc(s.zh || "")}</small></span></button></li>`).join("");
+  $("list").innerHTML = S.map((s,i) => `<li class="${i===cur?'on':''}"><button data-i="${i}"><span class="num">${s.n}</span><span>${esc(s.name)}<small class="zh">${esc(s.zh || "")}${s.takes.length > 1 ? ` · ${s.takes.length} voices` : ""}</small></span></button></li>`).join("");
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i, true); });
 let zhVoice = null;
@@ -294,7 +306,9 @@ function drawNow(){
   const s = S[cur];
   $("nTitle").textContent = `${s.n}. ${s.name}`;
   $("nZh").textContent = s.zh || "";
-  $("nLook").textContent = s.look;
+  $("nLook").hidden = !s.look; $("nLook").textContent = s.look || "";
+  $("nTakes").hidden = s.takes.length < 2;
+  $("nTakes").innerHTML = s.takes.length < 2 ? "" : s.takes.map((t, i) => `<button data-t="${i}" aria-pressed="${i === s.ti}">${esc(t.style)}</button>`).join("");
   $("nHeads").hidden = !s.heads;
   if (s.heads) $("nHeads").innerHTML = `<b>Heads-up</b>${esc(s.heads)}`;
   $("nSay").hidden = !s.say;
@@ -305,7 +319,8 @@ function drawNow(){
     if (zhVoice) $("sayBtn").onclick = () => { const u = new SpeechSynthesisUtterance(s.say.zh); u.voice = zhVoice; u.lang = zhVoice.lang; u.rate = 0.8; speechSynthesis.cancel(); if (playing) { engine && engine.stop(); playing = false; paused = false; mark(); } speechSynthesis.speak(u); };
   }
   const q = encodeURIComponent(s.name);
-  $("nMaps").innerHTML =
+  $("nMaps").hidden = s.lat == null;
+  if (s.lat != null) $("nMaps").innerHTML =
     `<a href="https://uri.amap.com/marker?position=${s.lon},${s.lat}&name=${q}&coordinate=wgs84&callnative=1" target="_blank" rel="noopener">Open in Amap</a>` +
     `<a href="https://maps.apple.com/?ll=${s.lat},${s.lon}&q=${q}" target="_blank" rel="noopener">Apple Maps</a>` +
     `<a href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a>`;
@@ -313,11 +328,18 @@ function drawNow(){
   $("dTitle").textContent = `${s.n}. ${s.name}`;
   mark();
 }
+$("nTakes").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const s = S[cur], i = +b.dataset.t; if (i === s.ti) return;
+  const was = playing; stopAll();
+  prefStyle = s.takes[i].style; store.set("ag-style", prefStyle);
+  useTake(s, i); drawNow(); if (was) play();
+});
 function mark(){
   if (!WALK) return;
   document.querySelectorAll(".tx p").forEach((p,i) => p.classList.toggle("cur", playing && i===para));
   $("prog").style.width = (playing || paused ? Math.round(100*(para+ (playing?0.5:0))/S[cur].script.length) : 0) + "%";
-  $("dState").textContent = (playing ? "Playing" : paused ? "Paused" : "Ready") + ` · Stop ${S[cur].n} of ${S.length}`;
+  $("dState").textContent = (playing ? "Playing" : paused ? "Paused" : "Ready") + ` · ${WALK.kind === "welcome" ? "Chapter" : "Stop"} ${S[cur].n} of ${S.length}`;
   $("pIcon").innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
   $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
   hooks.mark.forEach(f => f());
@@ -359,6 +381,7 @@ function play(){
   const stop = S[cur], here = cur, w = WALK;
   engine.speakFrom(stop, para, i => { if (cur===here && WALK===w){ para = i; mark(); scrollPara(); } }, () => {
     if (cur !== here || WALK !== w) return;
+    if (w.kind === "welcome" && cur < S.length - 1) { go(cur + 1, true); return; }
     playing = false; paused = false; para = 0; mark();
   });
 }
@@ -368,6 +391,7 @@ function stopAll(){ try { engine && engine.stop(); } catch(e){} playing = false;
 function go(i, autoplay){
   stopAll();
   cur = Math.max(0, Math.min(S.length-1, i));
+  const ti = S[cur].takes.findIndex(t => t.style === prefStyle); if (ti >= 0) useTake(S[cur], ti);
   store.set("ag-stop-" + WALK.id, String(cur));
   redraw();
   if (autoplay) play();
@@ -390,7 +414,7 @@ voiceName = store.get("ag-voice") || "";
 function showHome(){
   stopAll(); WALK = null;
   document.body.classList.add("home");
-  $("homeView").hidden = false; $("walkView").hidden = true; $("dock").hidden = true; $("backRow").hidden = true; $("styleBadge").hidden = true;
+  $("homeView").hidden = false; $("walkView").hidden = true; $("dock").hidden = true; $("backRow").hidden = true;
   $("wTitle").textContent = TRIP.title; $("wZh").textContent = TRIP.zh || ""; $("blurb").textContent = TRIP.blurb || "";
   renderHome();
   hooks.home.forEach(f => f());
@@ -404,7 +428,6 @@ async function showWalk(id, stopN){
   document.body.classList.remove("home");
   $("homeView").hidden = true; $("walkView").hidden = false; $("dock").hidden = false; $("backRow").hidden = false;
   $("wTitle").textContent = w.title; $("wZh").textContent = w.zh || ""; $("blurb").textContent = w.blurb;
-  $("styleBadge").hidden = !w.style; $("styleBadge").textContent = `Style: ${w.style}`;
   const saved = +store.get("ag-stop-" + id);
   const target = stopN ? stopN - 1 : (fresh ? (saved >= 0 && saved < S.length ? saved : 0) : cur);
   if (fresh || target !== cur) { cur = Math.max(0, Math.min(S.length - 1, target)); redraw(); }
@@ -414,7 +437,7 @@ async function showWalk(id, stopN){
 function route(){
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h || h === "home") return showHome();
-  const ids = TRIP.walks.map(w => w.id).sort((a, b) => b.length - a.length);
+  const ids = TRIP.walks.concat(TRIP.welcomes || []).map(w => w.id).sort((a, b) => b.length - a.length);
   const id = ids.find(x => h === x || (h.startsWith(x + "-") && /^\d+$/.test(h.slice(x.length + 1))));
   if (!id) return showHome();
   showWalk(id, h.length > id.length ? +h.slice(id.length + 1) : 0);
@@ -428,15 +451,13 @@ const ready = (async () => {
 })();
 
 // ---------- Version B: phone voice, offline install, Where am I, pocket mode, Ask link ----------
-const GUIDE_VERSION = "2026-12-09.1617";
+const GUIDE_VERSION = "2026-12-10.1523";
 const A_URL = "https://claude.ai/artifact/6oiCTT1RbkeqoaFcKfSGS1";
 document.body.append($("upd"), $("pocket"));   // keep these visible on every screen
 
 function engineNote(){
   const n = deviceEngine.voices().length;
-  $("engine").textContent = !deviceEngine.ok ? "This browser has no text-to-speech; read along instead." :
-    n ? `Using your phone's own voice (${n} English voices found). Works offline once installed.` :
-        "Using your phone's default voice. Works offline once installed.";
+  $("engine").textContent = !deviceEngine.ok ? "This browser has no text-to-speech; read along instead." : "";
 }
 if (!deviceEngine.ok) engine = null;
 fillDeviceVoices(); engineNote();
@@ -448,7 +469,6 @@ if ("serviceWorker" in navigator) {
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
   navigator.serviceWorker.register("sw.js").then(reg => {
-    $("offline").textContent = navigator.onLine ? "All walks saved for offline use on this phone." : "Running offline.";
     const offer = w => {
       if (!w || !navigator.serviceWorker.controller) return;
       $("upd").hidden = false;
@@ -471,7 +491,7 @@ function askLink(){
   if (!WALK) return;
   a.hidden = WALK.ask === false;
   a.href = `${A_URL}#${WALK.id}-${S[cur].n}`;
-  a.textContent = on ? `Ask about stop ${S[cur].n}` : `Ask needs data`;
+  a.textContent = on ? (WALK.kind === "welcome" ? "Ask a question" : `Ask about stop ${S[cur].n}`) : `Ask needs data`;
   a.classList.toggle("off", !on);
 }
 $("askLink").addEventListener("click", e => { if (!navigator.onLine) e.preventDefault(); });
@@ -518,7 +538,7 @@ $("locate").addEventListener("click", () => {
     $("gpsline").textContent = err.code === 1 ? "Location permission was declined." : "Couldn't get your location.";
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 });
-hooks.walk.push(() => { if (!you || you.walk !== WALK.id) $("gpsline").textContent = ""; askLink(); });
+hooks.walk.push(() => { $("locate").hidden = !WALK.map; if (!you || you.walk !== WALK.id) $("gpsline").textContent = ""; askLink(); });
 
 // ---------- Pocket mode: keep awake while playing, black screen, double-tap to wake ----------
 const pk = document.createElement("label");
@@ -540,8 +560,7 @@ const pocketShown = () => !$("pocket").hidden;
 function pocketText(){
   if (!WALK) return;
   const s = S[cur];
-  $("pocketMsg").textContent = playing ? `Playing stop ${s.n}: ${s.name} · double-tap to wake`
-    : `Stop ${s.n} finished · double-tap to wake`;
+  $("pocketMsg").textContent = (playing ? `Playing ${s.n}: ${s.name}` : `${s.n} finished`) + " · double-tap to wake";
 }
 function blackout(){
   if (!$("pocketOn").checked || !playing) return;

@@ -1,7 +1,7 @@
-// Guide version 2026-12-09.1617
+// Guide version 2026-12-10.1523
 const PREFIX = 'audiowalk-';
-const CACHE = PREFIX + '2026-12-09.1617';
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./walks/index.json", "./walks/shanghai-bund.json", "./walks/shanghai-oldcity.json", "./walks/shanghai-frenchconcession.json", "./walks/melbourne.json"];
+const CACHE = PREFIX + '2026-12-10.1523';
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./walks/index.json", "./walks/shanghai-bund.json", "./walks/shanghai-oldcity.json", "./walks/shanghai-frenchconcession.json", "./walks/melbourne.json", "./walks/shanghai-welcome.json"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => {
     if (!self.registration.active) return self.skipWaiting();   // first install: take over at once
