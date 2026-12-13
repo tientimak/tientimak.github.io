@@ -72,7 +72,7 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .pin text{fill:#fff;font:700 15px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .st{stroke:var(--street);stroke-linecap:round;stroke-linejoin:round;fill:none}
 .sl{fill:var(--mute);font:600 13px system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px}
-.water{fill:var(--water)}.park{fill:var(--park)}
+.water{fill:var(--water)}.park{fill:var(--park)}.river{fill:none;stroke:var(--water);stroke-linecap:round;stroke-linejoin:round}
 .route{stroke:var(--red);stroke-width:3;fill:none;stroke-dasharray:2 8;stroke-linecap:round;opacity:.75}
 .maprow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:6px 8px 2px}
 </style>
@@ -218,7 +218,7 @@ function dist(a, b, c, d){
 function walkCard(w){
   const city = TRIP.cities.find(c => c.id === w.city) || {};
   return `<a class="card" href="#${esc(w.id)}"><b>${esc(w.title)}</b><span class="zh">${esc(w.zh || "")}</span>` +
-    `<div class="meta">${esc(city.name || "")} · ${w.stops} stops · about ${esc(w.km)} km · ${esc(w.mins)} min</div>` +
+    `<div class="meta">${esc(city.name || "")} · ${w.stops} stops · ${/^[\d.]+$/.test(w.km) ? "about " + esc(w.km) + " km" : esc(w.km)} · ${esc(w.mins)} min</div>` +
     (w.access ? `<div class="meta">${esc(w.access)}</div>` : "") + `</a>`;
 }
 function welCard(w){
@@ -281,7 +281,8 @@ function drawMap(){
   if (!WALK.map) return;
   const M = WALK.map, P = (la, lo) => proj(la, lo).map(v => v.toFixed(1)), pts = a => a.map(p => P(p[0], p[1]).join(",")).join(" ");
   const water = (M.water || []).map(a => `<polygon class="water" points="${pts(a)}"/>`).join("");
-  const parks = (M.parks || []).map(a => `<polygon class="park" points="${pts(a)}"/>`).join("");
+  const parks = (M.parks || []).map(a => `<polygon class="park" points="${pts(a)}"/>`).join("") +
+    (M.rivers || []).map(r => `<polyline class="river" stroke-width="${r.w * 0.8}" points="${pts(r.line)}"/>`).join("");
   const st = M.streets.flatMap(s => s.lines.map(l => `<polyline class="st" stroke-width="${s.w * 0.8}" points="${pts(l)}"/>`)).join("");
   const lab = M.streets.filter(s => s.label).map(s => {
     const [x, y] = P(s.label[0], s.label[1]);
@@ -451,7 +452,7 @@ const ready = (async () => {
 })();
 
 // ---------- Version B: phone voice, offline install, Where am I, pocket mode, Ask link ----------
-const GUIDE_VERSION = "2026-12-10.1523";
+const GUIDE_VERSION = "202612131439";
 const A_URL = "https://claude.ai/artifact/6oiCTT1RbkeqoaFcKfSGS1";
 document.body.append($("upd"), $("pocket"));   // keep these visible on every screen
 
