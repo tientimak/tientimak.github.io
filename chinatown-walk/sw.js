@@ -1,7 +1,7 @@
-// Guide version 202612131439
+// Guide version 202612241330
 const PREFIX = 'audiowalk-';
-const CACHE = PREFIX + '202612131439';
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./walks/index.json", "./walks/shanghai-bund.json", "./walks/shanghai-oldcity.json", "./walks/shanghai-frenchconcession.json", "./walks/shanghai-food.json", "./walks/suzhou-garden.json", "./walks/suzhou-pingjiang.json", "./walks/suzhou-nets.json", "./walks/nanjing-xiaoling.json", "./walks/nanjing-qinhuai.json", "./walks/hangzhou-westlake.json", "./walks/hangzhou-longjing.json", "./walks/hangzhou-wuzhen.json", "./walks/hangzhou-hefang.json", "./walks/wuyishan-raft.json", "./walks/wuyishan-dahongpao.json", "./walks/wuyishan-palace.json", "./walks/melbourne.json", "./walks/shanghai-welcome.json", "./walks/suzhou-welcome.json", "./walks/nanjing-welcome.json", "./walks/hangzhou-welcome.json", "./walks/wuyishan-welcome.json"];
+const CACHE = PREFIX + '202612241330';
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./walks/index.json", "./walks/reference.json", "./walks/shanghai-bund.json", "./walks/shanghai-oldcity.json", "./walks/shanghai-frenchconcession.json", "./walks/shanghai-food.json", "./walks/suzhou-garden.json", "./walks/suzhou-pingjiang.json", "./walks/suzhou-nets.json", "./walks/nanjing-xiaoling.json", "./walks/nanjing-qinhuai.json", "./walks/hangzhou-westlake.json", "./walks/hangzhou-longjing.json", "./walks/hangzhou-wuzhen.json", "./walks/hangzhou-hefang.json", "./walks/wuyishan-raft.json", "./walks/wuyishan-dahongpao.json", "./walks/wuyishan-palace.json", "./walks/melbourne.json", "./walks/shanghai-welcome.json", "./walks/suzhou-welcome.json", "./walks/nanjing-welcome.json", "./walks/hangzhou-welcome.json", "./walks/wuyishan-welcome.json"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => {
     if (!self.registration.active) return self.skipWaiting();   // first install: take over at once

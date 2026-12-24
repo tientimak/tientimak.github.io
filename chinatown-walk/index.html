@@ -32,6 +32,7 @@ button{cursor:pointer}
 .back a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;min-height:36px;align-items:center}
 </style>
 <header class="top">
+  <nav class="topnav" aria-label="Sections"><a href="#home" id="navWalks">Walks</a><a href="#ref" id="navRef">Reference: itinerary and bookings</a></nav>
   <div class="back" id="backRow" hidden><a href="#home">← All walks</a></div>
   <div class="row"><h1 id="wTitle">China trip audio walks</h1><span class="zh" id="wZh">中國之旅</span></div>
   <p id="blurb"></p>
@@ -54,6 +55,40 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
 .city .when{font-size:14px;color:var(--mute)}
 .btn{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);text-decoration:none;font-size:15px}
 </style>
+<style>
+.topnav{max-width:980px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap}
+.topnav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.55)}
+.topnav a.on{background:#fff;color:var(--red);border-color:#fff}
+.reftabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.reftabs button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.reftabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.reftoc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.reftoc button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--mute)}
+.refbody h3{scroll-margin-top:12px;border-top:1px solid var(--line);padding-top:18px}
+.refbody h4{font:700 17px/1.3 "Outfit",system-ui,sans-serif;margin:18px 0 4px}
+.refbody p,.refbody li{font-size:15px}
+.refbody a{color:var(--red)}
+.refbody ul.chk{list-style:none;padding-left:4px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;border:1px solid var(--line);border-radius:10px}
+.tw table{border-collapse:collapse;font-size:14px;line-height:1.4;min-width:100%}
+.tw th,.tw td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--line);min-width:7em}
+.tw th{background:var(--card);font-weight:700}
+.tw td p,.tw th p{margin:0 0 4px;font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.pill.p0{background:var(--red);color:#fff;border-color:var(--red)}
+.stay{border:1px solid var(--line);border-radius:14px;padding:4px 12px 8px;margin:10px 0;background:var(--card)}
+.stay .tw{background:var(--bg)}
+.rooms{padding-left:18px;margin:6px 0}.rooms li{margin:6px 0}
+.totop{margin:24px 0 8px}
+</style>
+<main class="wrap" id="refView" hidden>
+  <div class="reftabs" id="refTabs" role="tablist"></div>
+  <p class="note" id="refNote"></p>
+  <div class="reftoc" id="refToc"></div>
+  <div class="refbody" id="refBody"></div>
+  <p class="totop"><button class="btn" id="refTop">Back to top</button></p>
+</main>
+
 <main class="wrap" id="homeView">
   <section class="today" id="today"></section>
   <h3>Near me</h3>
@@ -435,8 +470,36 @@ async function showWalk(id, stopN){
   hooks.walk.forEach(f => f(!!stopN));
   if (fresh) scrollTo(0, 0);
 }
+let REF = null;
+async function showRef(sec){
+  stopAll(); WALK = null;
+  document.body.classList.add("home");
+  $("homeView").hidden = true; $("walkView").hidden = true; $("dock").hidden = true; $("backRow").hidden = true; $("refView").hidden = false;
+  $("wTitle").textContent = "Reference"; $("wZh").textContent = "资料"; $("blurb").textContent = "Our itinerary and confirmed bookings. Text only, saved for offline use.";
+  navOn("ref");
+  if (!REF) {
+    try { REF = await (await fetch("walks/reference.json")).json(); }
+    catch(e) { $("refBody").innerHTML = "<p>Couldn't load the reference pages. Open the guide once with a data connection so it can save them.</p>"; return; }
+  }
+  const ids = REF.sections.map(s => s.id);
+  if (!ids.includes(sec)) sec = store.get("ag-ref") || ids[0];
+  if (!ids.includes(sec)) sec = ids[0];
+  store.set("ag-ref", sec);
+  const s = REF.sections.find(x => x.id === sec);
+  $("refTabs").innerHTML = REF.sections.map(x => `<button role="tab" aria-selected="${x.id === sec}" data-sec="${x.id}">${esc(x.title)}</button>`).join("");
+  $("refNote").textContent = "Copy as of " + REF.updated + ". The live itinerary and booking apps win if anything differs.";
+  $("refToc").innerHTML = (s.toc || []).map(t => `<button data-to="${t.id}">${esc(t.t.replace(/:.*$/, ""))}</button>`).join("");
+  $("refBody").innerHTML = s.html;
+  scrollTo(0, 0);
+}
+function navOn(which){ $("navWalks").classList.toggle("on", which === "walks"); $("navRef").classList.toggle("on", which === "ref"); }
+$("refTabs").addEventListener("click", e => { const b = e.target.closest("button[data-sec]"); if (b) location.hash = "ref-" + b.dataset.sec; });
+$("refToc").addEventListener("click", e => { const b = e.target.closest("button[data-to]"); const t = b && document.getElementById(b.dataset.to); if (t) t.scrollIntoView({behavior: "smooth"}); });
+$("refTop").addEventListener("click", () => scrollTo({top: 0, behavior: "smooth"}));
 function route(){
   const h = decodeURIComponent(location.hash.slice(1));
+  $("refView").hidden = true; navOn("walks");
+  if (h === "ref" || h.startsWith("ref-")) return showRef(h.slice(4));
   if (!h || h === "home") return showHome();
   const ids = TRIP.walks.concat(TRIP.welcomes || []).map(w => w.id).sort((a, b) => b.length - a.length);
   const id = ids.find(x => h === x || (h.startsWith(x + "-") && /^\d+$/.test(h.slice(x.length + 1))));
@@ -452,7 +515,7 @@ const ready = (async () => {
 })();
 
 // ---------- Version B: phone voice, offline install, Where am I, pocket mode, Ask link ----------
-const GUIDE_VERSION = "202612131439";
+const GUIDE_VERSION = "202612241330";
 const A_URL = "https://claude.ai/artifact/6oiCTT1RbkeqoaFcKfSGS1";
 document.body.append($("upd"), $("pocket"));   // keep these visible on every screen
 
