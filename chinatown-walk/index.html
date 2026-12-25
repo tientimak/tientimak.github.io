@@ -197,7 +197,9 @@ h3{font:700 20px/1.2 "Outfit",system-ui,sans-serif;margin:28px 0 8px}
     <label>Voice<select id="voice"></select></label>
     <label>Speed<select id="rate"><option value="0.85">Slower</option><option value="1" selected>Normal</option><option value="1.15">Faster</option></select></label>
   </div>
+  <p><button class="btn" id="vtest">Test voice</button></p>
   <p class="note" id="engine"></p>
+  <p class="note" id="vdiag"></p>
 
   <h3>Sources</h3>
   <ul class="src" id="src"></ul>
@@ -389,18 +391,30 @@ const deviceEngine = {
   ok: "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined",
   voices(){ return (window.speechSynthesis?.getVoices()||[]).filter(v => /^en/i.test(v.lang)); },
   speakFrom(stop, from, onPara, onDone){
-    const my = ++token; speechSynthesis.cancel();
+    const my = ++token;
     const lines = (stop.heads && from === 0) ? ["Heads-up. " + stop.heads, ...stop.script] : stop.script, off = lines.length - stop.script.length;
     const sayN = i => {
       if (my !== token) return;
       if (i >= lines.length) { onDone(); return; }
       onPara(Math.max(0, i - off));
-      const u = new SpeechSynthesisUtterance(lines[i]);
-      u.rate = rate; u.lang = "en-AU";
-      const v = this.voices().find(v => v.name === voiceName); if (v) u.voice = v;
-      u.onend = () => sayN(i+1);
-      u.onerror = ev => { if (my === token && ev.error !== "interrupted" && ev.error !== "canceled") sayN(i+1); };
-      speechSynthesis.speak(u);
+      const mk = useVoice => {
+        const u = new SpeechSynthesisUtterance(lines[i]);
+        u.rate = rate; u.lang = "en-AU";
+        const v = useVoice && voiceName ? this.voices().find(v => v.name === voiceName) : null; if (v) { u.voice = v; u.lang = v.lang; }
+        let started = false;
+        u.onstart = () => { started = true; vlog("speaking" + (v ? " (" + v.name + ")" : " (phone default)")); };
+        u.onend = () => { if (my === token) sayN(i+1); };
+        u.onerror = ev => { vlog("error: " + ev.error); if (my === token && ev.error !== "interrupted" && ev.error !== "canceled") sayN(i+1); };
+        speechSynthesis.speak(u);
+        // iPhone: a voice that is listed but not downloaded stays silent. If nothing starts, retry with the phone's default voice.
+        setTimeout(() => {
+          if (my !== token || started) return;
+          if (v) { vlog("no sound from " + v.name + "; switching to phone default"); voiceName = ""; store.set("ag-voice", ""); fillDeviceVoices(); speechSynthesis.cancel(); mk(false); }
+          else noSound();
+        }, 3000);
+      };
+      if (i === (from === 0 ? 0 : from + off) && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+      mk(true);
     };
     sayN(from === 0 ? 0 : from + off);
   },
@@ -433,15 +447,31 @@ function go(i, autoplay){
   if (autoplay) play();
 }
 $("play").addEventListener("click", () => playing ? pause() : play());
+$("vtest").addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) { vlog("This browser has no speech."); return; }
+  const vs = deviceEngine.voices(), all = speechSynthesis.getVoices();
+  vlog(`Testing… ${all.length} voices listed, ${vs.length} English. Using: ${voiceName || "phone default"}.`);
+  token++; if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance("Testing, one, two, three. If you can hear this, the guide's voice is working.");
+  const v = voiceName ? vs.find(x => x.name === voiceName) : null; if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-AU";
+  let started = false;
+  u.onstart = () => { started = true; vlog("Speaking now with " + (v ? v.name : "phone default") + ". No sound? Check the silent switch and volume."); };
+  u.onend = () => vlog("Test finished OK (" + (v ? v.name : "phone default") + ").");
+  u.onerror = e => vlog("Speech error: " + e.error);
+  speechSynthesis.speak(u);
+  setTimeout(() => { if (!started) { if (v) { voiceName = ""; store.set("ag-voice", ""); fillDeviceVoices(); vlog(v.name + " didn't start; switched to Phone default. Tap Test voice again."); } else noSound(); } }, 3000);
+});
 $("prev").addEventListener("click", () => go(cur-1, playing));
 $("next").addEventListener("click", () => go(cur+1, playing));
 $("rate").addEventListener("change", e => { rate = +e.target.value; store.set("ag-rate", e.target.value); if (engine && engine.setRate) engine.setRate(rate); else if (playing){ engine.stop(); play(); } });
 $("voice").addEventListener("change", e => { voiceName = e.target.value; store.set("ag-voice", voiceName); if (playing){ engine.stop(); play(); } });
 
+function vlog(m){ const d = $("vdiag"); if (d) d.textContent = m; }
+function noSound(){ vlog("No sound started. On iPhone: flip the silent switch off (or Control Centre bell), turn the volume up, check Settings > Accessibility > Spoken Content > Voices has an English voice downloaded, then tap Test voice."); }
 function fillDeviceVoices(){
   const vs = deviceEngine.voices();
-  $("voice").innerHTML = vs.length ? vs.map(v => `<option${v.name===voiceName?' selected':''}>${esc(v.name)}</option>`).join("") : "<option>Phone default</option>";
-  if (!vs.find(v=>v.name===voiceName) && vs[0]) voiceName = vs[0].name;
+  if (voiceName && !vs.find(v=>v.name===voiceName)) voiceName = "";
+  $("voice").innerHTML = `<option value=""${voiceName?'':' selected'}>Phone default</option>` + vs.map(v => `<option value="${esc(v.name)}"${v.name===voiceName?' selected':''}>${esc(v.name)}</option>`).join("");
 }
 const savedRate = store.get("ag-rate"); if (savedRate) { rate = +savedRate; $("rate").value = savedRate; }
 voiceName = store.get("ag-voice") || "";
@@ -515,7 +545,7 @@ const ready = (async () => {
 })();
 
 // ---------- Version B: phone voice, offline install, Where am I, pocket mode, Ask link ----------
-const GUIDE_VERSION = "202612241330";
+const GUIDE_VERSION = "202612251640";
 const A_URL = "https://claude.ai/artifact/6oiCTT1RbkeqoaFcKfSGS1";
 document.body.append($("upd"), $("pocket"));   // keep these visible on every screen
 
